@@ -1,7 +1,7 @@
 [project]
 name = "structura"
 version = "0.1.0"
-description = "Análisis estático lineal de armaduras planas por el método de la rigidez directa"
+description = "Análisis estático lineal de armaduras y marcos planos por el método de la rigidez directa"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.26"]

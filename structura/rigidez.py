@@ -6,20 +6,35 @@ from dataclasses import dataclass
 import numpy as np
 
 from structura.errores import EstructuraInestable
-from structura.modelo import Modelo, validar
+from structura.modelo import Modelo, es_marco, validar
 
 _RELACION_SINGULAR = 1e-8
 
 
 @dataclass(frozen=True)
+class Esfuerzo:
+    n_i: float
+    v_i: float
+    m_i: float
+    n_j: float
+    v_j: float
+    m_j: float
+
+
+@dataclass(frozen=True)
 class Resultado:
-    desplazamientos: dict[str, tuple[float, float]]
-    reacciones: dict[str, tuple[float, float]]
+    desplazamientos: dict[str, tuple[float, ...]]
+    reacciones: dict[str, tuple[float, ...]]
     axiales: dict[str, float]
+    esfuerzos: dict[str, Esfuerzo] | None = None
 
 
 def resolver(modelo: Modelo) -> Resultado:
     validar(modelo)
+    if es_marco(modelo):
+        from structura.marco import resolver_marco
+
+        return resolver_marco(modelo)
     indice = {nodo.id: posicion for posicion, nodo in enumerate(modelo.nodos)}
     grados = 2 * len(modelo.nodos)
     rigidez = np.zeros((grados, grados))

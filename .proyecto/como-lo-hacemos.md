@@ -47,7 +47,7 @@ Las claves del JSON están en inglés (`nodes`, `bars`, `supports`, `loads`). El
 
 ### Marco
 
-Una barra con inercia `I` convierte el modelo en marco. Si una la trae, todas tienen que traerla. Sin `I`, el cálculo de la armadura no cambia.
+Una barra con inercia `I` convierte el modelo en marco. Sin ninguna `I`, el cálculo de la armadura no cambia. En un marco, una barra sin `I` es articulada: se ensambla solo con su axil, en `ux` y `uy`. No aporta cortante ni momento. `releases` en esa barra no cabe, porque ya está articulada. `qy` tampoco: no hay flexión que lo resista. `qx` sí, como carga axial repartida.
 
 Grados de libertad `ux`, `uy`, `rz` por nodo. El giro es antihorario positivo. La barra es de Euler-Bernoulli: axil y flexión desacoplados en ejes locales. El eje local x va de i a j. El eje local y sale de girar ese eje 90° en sentido antihorario.
 
@@ -60,10 +60,10 @@ La tabla escribe nudos y extremos. Una sola barra entre dos apoyos no enseña la
 Inestable, en el marco, en este orden:
 
 1. Con menos de 3 coacciones, el mensaje dice cuántas faltan para tres.
-2. Si no, un grado libre con diagonal nula y sin carga se saca del sistema y se queda en cero. Es un giro que ninguna barra ata. Si esa diagonal nula sí recibe carga, el mensaje dice que la matriz es singular.
+2. Un giro libre con diagonal nula y sin momento se saca del sistema y se queda en cero. Es un giro que ninguna barra de marco ata. Al nudo solo llegan barras articuladas, o la barra que llegaba liberó ese extremo. Si ese giro es el único grado libre, la estructura se resuelve igual: ese giro queda en cero y las reacciones salen del empotramiento. Si el momento en ese giro pasa de 10⁻⁸ veces el mayor término del vector de cargas, el mensaje dice que la matriz es singular. Una traslación con diagonal nula también lo dice, haya carga o no: el nudo no está sujeto en esa dirección.
 3. Con el resto se escala cada fila y cada columna por la raíz de su diagonal. Si el menor valor singular es ≤ 10⁻⁸ veces el mayor, el mensaje dice que la matriz es singular. El umbral es el mismo número que en la armadura. La matriz a la que se aplica no.
 
-El escalado evita el falso mecanismo cuando el axil y la flexión están en grados de libertad distintos. No recupera la flexión si, en el mismo grado, EA/L y EI/L³ se suman y el cociente pasa de unas 10⁸. Float64 se queda con el axil y el marco puede salir torcido o singular. Las secciones de los ejemplos no llegan a ese cociente.
+El escalado evita el falso mecanismo cuando el axil y la flexión están en grados de libertad distintos. No recupera la flexión si, en el mismo grado, EA/L y EI/L³ se suman y el cociente pasa de unas 10⁸. Float64 se queda con el axil y el marco puede salir torcido o singular. Lo mismo pasa si una barra articulada muy rígida une dos nudos cuyo alargamiento el equilibrio pone a cero: el área no cambia la flecha, y por encima de ese cociente el cálculo puede llamar singular a un voladizo que sí se sostiene. Las secciones de los ejemplos no llegan a ese cociente.
 
 La tolerancia de las pruebas no cambia: relativa 10⁻⁶, y absoluto 10⁻⁸ donde el cero exacto deja la relativa sin definir. En la tabla de un marco, traslaciones, giros, fuerzas y momentos tienen cada uno su máximo. Lo que queda por debajo de 10⁻⁹ veces ese máximo se imprime como cero.
 
@@ -73,6 +73,11 @@ Las referencias no salen de una página escaneada. Viven en `tests/test_marcos.p
 - viga simplemente apoyada con carga uniforme: flecha central 5wL⁴/384EI y momento wL²/8;
 - viga biempotrada: momentos de extremo wL²/12;
 - marco de `ejemplos/portico.json`, reducido a corrimiento, giro y desplazamiento vertical del dintel;
-- viga biempotrada con liberación de giro en un extremo: cortantes 5wL/8 y 3wL/8, momento wL²/8.
+- viga biempotrada con liberación de giro en un extremo: cortantes 5wL/8 y 3wL/8, momento wL²/8;
+- voladizo con tirante vertical articulado: la rigidez de punta 3EI/L³ en paralelo con EA/H del tirante, y el giro 3v/2L de la viga con momento nulo en la punta;
+- columna con tirante diagonal articulado: la misma reducción, con el axil del tirante en los dos ejes. Con área de tirante nula vuelve a PH³/3EI y −PH²/2EI;
+- nudo interno al que solo llegan barras articuladas: el giro queda en cero y el voladizo sigue en PL³/3EI.
+
+Esas tres últimas son la reducción del método de la rigidez directa, anclada a las flechas del voladizo. No salen de una página de libro abierta para el tirante.
 
 La matriz local es la del método de la rigidez directa para la viga de Euler-Bernoulli. Las flechas y los momentos son las fórmulas de la resistencia de materiales.

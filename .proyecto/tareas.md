@@ -1,5 +1,5 @@
 ---
-estado_escrito_contra: a3b83240821bced72061beb69a79637fb5453f00
+estado_escrito_contra: 5278e3653295afd8264c9b9216ab9d5e3d4001f8
 ---
 
 # Tareas
@@ -27,3 +27,13 @@ Barras con inercia, 3 grados de libertad por nudo, carga nodal y repartida unifo
 La tarea pasa de 5 ficheros. El modelo, la rigidez, la CLI, las pruebas y los tres JSON son un solo incremento: sin uno de ellos no se contrastan la viga apoyada ni el marco. Partirlo dejaría un solver que no corre esos casos. Los ficheros de `.proyecto/` van en el mismo commit, como pide el método.
 
 Comprobación del 2 de diciembre de 2026: `.venv/bin/python -m pytest -q` terminó `47 passed`.
+
+| # | | Tarea | Se comprueba con | Necesita |
+|---|---|-------|------------------|----------|
+| 3 | ✅ | Barras articuladas y de marco en el mismo modelo | `.venv/bin/python -m pytest -q` | 2 |
+
+Una barra sin `I` dentro de un marco es de armadura: solo axil, articulada en los dos extremos. En un nudo donde solo llegan esas barras, el giro no entra en el sistema. La armadura sin ninguna `I` y el marco con `I` en todas las barras se resuelven como hasta ahora.
+
+La tarea pasa de 5 ficheros. El modelo, el ensamblaje del marco, las pruebas y los apuntes que describen la regla son un solo incremento: sin la validación el solver no acepta el caso, y sin el solver la validación dejaría un `I` nulo en la rigidez. Los ficheros de `.proyecto/` van en el mismo commit, como pide el método.
+
+Comprobación del 2 de diciembre de 2026: `.venv/bin/python -m pytest -q` terminó `58 passed`.

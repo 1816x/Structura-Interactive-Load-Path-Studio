@@ -21,7 +21,7 @@ gestionado:
   ".cursor/agents/paranoico.md": 54f2e83f7a5bce76bb1f25e78bfd5f3beb1f9f11dce6dba9f145bf6051d17f41
   ".cursor/agents/senior-dev.md": 471a6c1a0866c1fbe9a353a46ea6400645a05d3d61a80979a0122250afc95cba
   ".cursor/agents/verificador-docs.md": 5acc80304d245bc936e58885e84dbf18f7f1dceb263c08d7f73ffd10adcfd69e
-  ".github/SECURITY.md": b2580d8b3188358ca1506755c643edd7709a17060300d19c2382ed2e1e6e4ca4
+  ".github/SECURITY.md": 1fec9f17b15be2002404aa2faf8f822c1cccc9b67782bf627f93b8d22224d1f4
   ".github/pull_request_template.md": 3955d61f898f6fb498c32c9c2d5a4e03a07c0d225a97b7423d39c9bad0b4b001
   ".github/ISSUE_TEMPLATE/idea.yml": de6a6fae8bf81903a1a8815f90d454a6374629ee5559163685760f4b417ed249
   ".github/ISSUE_TEMPLATE/tarea-agent-ready.yml": cccb364cb64b945558f58a2b1e60b6ef34e64ac43bc756b7dc61e9446264587e
@@ -29,4 +29,4 @@ plantilla_de_stack:
   ".cursor/environment.json": de2789a759ae9736fdfa5b22201258a84b7b526750f3a647f8392ae8cc744829
   ".github/dependabot.yml": faa58a25a1d34aa6902399cdb7ca712a77fa31ad779b72a3bf15f61e3da4270d
   ".github/workflows/ci.yml": 1c4402e47144b7644ce235b4eb734e7d944f626a9b5887375d9fbd445f62366f
-  ".github/workflows/seguridad.yml": 07d368efb7dff89e87a16cd18991c82a65233d3cdfecc209ba09367feb24e8c6
+  ".github/workflows/seguridad.yml": 1210b94181c93b2961637a12888a390d809ea7c3ca49d1ec6c9e7e8e1a36d2e6

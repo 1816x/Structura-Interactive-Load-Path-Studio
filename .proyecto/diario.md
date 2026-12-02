@@ -65,3 +65,19 @@ La armadura ya se resolvía. Faltaba el marco plano, en el mismo `structura solv
 **No funcionó:** contrastar el marco con la fórmula que desprecia la deformación axial usando un área de acero corriente. Con A = 0,01 m² el alargamiento del pilar mueve el resultado más que 10⁻⁶. La referencia de `ejemplos/portico.json` incluye el axil. Tampoco el escalado arregla el caso en que EA/L y EI/L³ se suman en el mismo grado y el cociente pasa de unas 10⁸: float64 ya perdió la flexión antes de resolver. Un voladizo en L con A = 10⁶ m² e I = 10⁻⁸ m⁴ sale singular. No es una sección de los ejemplos.
 
 **Sigue:** mezclar en un mismo modelo una barra sin `I` y otra con `I`, y liberar el axil o el cortante. No hace falta para los casos de esta etapa.
+
+---
+
+## 2 de diciembre de 2026
+
+El marco ya se resolvía si todas las barras traían `I`. Faltaba el tirante articulado en el mismo modelo. Faltaba saber por qué el PR #6 y el merge `5278e36` parecían no haber corrido Actions.
+
+**Hice:** una barra sin `I` dentro de un marco se ensambla solo con su axil. El giro de un nudo al que no llega ninguna barra con `I` se saca si no hay momento, y se publica en cero. Una traslación con diagonal nula sigue siendo singular. El sello `estado_escrito_contra` apunta a `5278e3653295afd8264c9b9216ab9d5e3d4001f8`. El workflow de Actions no se tocó.
+
+**Comprobé:** `.venv/bin/python -m pytest -q` terminó `58 passed`. El voladizo de 2 m con tirante vertical de 2 m, A = 10⁻⁴ m² e I = 10⁻⁵ m⁴, bajo 1000 N, da la flecha −P / (3EI/L³ + EA/H). La columna de 3 m con tirante a 4 m da el corrimiento de la reducción, y con área de tirante nula esa reducción vuelve a PH³/3EI. El nudo interno E, con solo barras articuladas, tiene giro 0 y el voladizo sigue en PL³/3EI.
+
+**Descubrí:** en el PR #6 el commit `52b80b0` no tiene ningún workflow run ni ningún check run de Actions. El merge `5278e36` sí: Pruebas `46933996135` y Seguridad `46933996131`, las dos `push`, creadas a las 17:37:11Z del 2 de diciembre de 2026, 16 min 49 s después del commit (17:20:22Z), conclusión success, primer intento. No salen en el PR porque `pull_requests` de ese run está vacío. Los workflows están `active`. No tienen filtro `paths`. El mensaje no lleva `[skip ci]`. El PR no es de un fork y se fusionó. Así que no había conflicto al cerrarlo. La documentación de `pull_request` no incluye `closed` entre los tipos por defecto: el merge no dispara ese evento. Un `pull_request` abierto con `GITHUB_TOKEN` dejaría un run pendiente de aprobación, y aquí no hay run. La API de policies del repositorio respondió 403, así que no se pudo leer Settings → Actions → Policies. Una barra articulada con EA/L unas 10⁸ veces mayor que la flexión, y con alargamiento nulo por equilibrio, puede salir singular aunque la flecha no dependa del área.
+
+**No funcionó:** buscar un arreglo en el YAML. La misma definición corrió en `a3b8324` y volvió a correr en el merge. La doc de Actions documenta demora y descarte para `schedule` bajo carga alta, no para `push`. No hay una página que explique este hueco del `opened`. Un primer corte declaraba singular la viga biempotrada cuando el único grado libre era el giro del apoyo del tirante.
+
+**Sigue:** liberar el axil o el cortante. Santiago puede mirar Settings → Actions → Policies por si una regla de eventos o de actores esconde `pull_request`; si bloquea, el run existiría y fallaría con mensaje, y el del PR #6 no existe.

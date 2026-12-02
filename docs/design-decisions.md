@@ -29,3 +29,13 @@
 **Descartamos:** un subcomando aparte, y mezclar en un mismo archivo barras con `I` y barras sin ella. También queda fuera liberar un desplazamiento que no sea el giro.
 
 **Lo reabriríamos si:** hace falta una barra articulada dentro de un marco, o una liberación de axil o de cortante.
+
+## 2 de diciembre de 2026 — Una barra sin inercia puede ir dentro de un marco
+
+**Hacemos:** si alguna barra trae `I`, el modelo es marco. Las que no la traen se ensamblan como barras de armadura, articuladas en los dos extremos. El giro de un nudo donde solo llegan esas barras se queda en cero cuando nadie aplica momento ahí. Si ese giro es el único grado libre, la estructura se resuelve igual.
+
+**Porque:** un tirante no tiene flexión. Ponerle una `I` inventada le creaba un momento. Ese giro suelto no mueve la estructura: ninguna barra lo ata. La traslación con diagonal nula sí es un mecanismo, con carga o sin ella, y el cálculo la rechaza.
+
+**Descartamos:** seguir exigiendo `I` en todas las barras, y borrar también la traslación de diagonal nula como si fuera ese giro.
+
+**Lo reabriríamos si:** hace falta liberar el axil o el cortante. Sigue fuera.

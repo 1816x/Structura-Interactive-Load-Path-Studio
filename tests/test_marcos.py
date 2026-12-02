@@ -484,7 +484,7 @@ def test_una_liberacion_mal_escrita_no_devuelve_resultado():
         cargar_modelo(datos)
 
 
-def test_la_armadura_no_acepta_inercia_a_medias_ni_empotrado():
+def test_un_marco_acepta_una_barra_sin_inercia_y_la_armadura_no_el_empotrado():
     base = {
         "nodes": [{"id": "A", "x": 0, "y": 0}, {"id": "B", "x": 4, "y": 0}, {"id": "C", "x": 2, "y": 3}],
         "bars": [
@@ -494,8 +494,11 @@ def test_la_armadura_no_acepta_inercia_a_medias_ni_empotrado():
         ],
         "supports": [{"node": "A", "type": "fijo"}, {"node": "B", "type": "rodillo_y"}],
     }
-    with pytest.raises(ErrorDeModelo, match="todas las barras"):
-        cargar_modelo(base)
+    resultado = resolver(cargar_modelo(base))
+    assert resultado.desplazamientos["C"] == (0.0, 0.0, 0.0)
+    assert resultado.esfuerzos["AC"].v_i == 0.0
+    assert resultado.esfuerzos["AC"].m_i == 0.0
+    assert resultado.esfuerzos["AC"].m_j == 0.0
     armadura = cargar_modelo(EJEMPLOS / "triangular.json")
     datos = {
         "nodes": [{"id": nodo.id, "x": nodo.x, "y": nodo.y} for nodo in armadura.nodos],
@@ -570,3 +573,306 @@ def test_viga_con_area_grande_e_inercia_pequena_conserva_la_flecha():
     )
     resultado = resolver(modelo)
     assert resultado.desplazamientos["B"][1] == pytest.approx(-carga * longitud**3 / (3 * rigidez), rel=RTOL, abs=ATOL)
+
+
+def _tirante_vertical(longitud: float, altura: float, inercia: float, area: float, carga: float):
+    k_viga = 3 * E * inercia / longitud**3
+    k_tirante = E * area / altura
+    flecha = -carga / (k_viga + k_tirante)
+    giro = 3 * flecha / (2 * longitud)
+    parte_viga = carga * k_viga / (k_viga + k_tirante)
+    return flecha, giro, parte_viga, carga - parte_viga
+
+
+def _modelo_tirante(longitud, altura, inercia, area_viga, area_tirante, carga):
+    return {
+        "nodes": [
+            {"id": "A", "x": 0, "y": 0},
+            {"id": "B", "x": longitud, "y": 0},
+            {"id": "C", "x": longitud, "y": -altura},
+        ],
+        "bars": [
+            {"id": "AB", "i": "A", "j": "B", "E": E, "A": area_viga, "I": inercia},
+            {"id": "BC", "i": "B", "j": "C", "E": E, "A": area_tirante},
+        ],
+        "supports": [{"node": "A", "type": "empotrado"}, {"node": "C", "type": "fijo"}],
+        "loads": [{"node": "B", "fy": -carga}],
+    }
+
+
+def test_voladizo_con_tirante_vertical():
+    longitud = 2.0
+    altura = 2.0
+    inercia = 1.0e-5
+    area = 1.0e-4
+    carga = 1000.0
+    flecha, giro, parte_viga, parte_tirante = _tirante_vertical(longitud, altura, inercia, area, carga)
+    datos = _modelo_tirante(longitud, altura, inercia, 0.02, area, carga)
+    primero = resolver(cargar_modelo(datos))
+    segundo = resolver(cargar_modelo(datos))
+    assert primero.desplazamientos == segundo.desplazamientos
+    assert primero.axiales == segundo.axiales
+    assert primero.desplazamientos["B"][0] == pytest.approx(0.0, abs=ATOL)
+    assert primero.desplazamientos["B"][1] == pytest.approx(flecha, rel=RTOL, abs=ATOL)
+    assert primero.desplazamientos["B"][2] == pytest.approx(giro, rel=RTOL, abs=ATOL)
+    assert primero.desplazamientos["C"][2] == 0.0
+    assert primero.reacciones["A"] == pytest.approx((0.0, parte_viga, parte_viga * longitud), rel=RTOL, abs=ATOL)
+    assert primero.reacciones["C"] == pytest.approx((0.0, parte_tirante, 0.0), rel=RTOL, abs=ATOL)
+    tirante = primero.esfuerzos["BC"]
+    assert tirante.n_i == pytest.approx(-parte_tirante, rel=RTOL, abs=ATOL)
+    assert tirante.n_j == pytest.approx(-parte_tirante, rel=RTOL, abs=ATOL)
+    assert tirante.v_i == tirante.v_j == tirante.m_i == tirante.m_j == 0.0
+    _eq(cargar_modelo(datos), primero)
+    k_viga = 3 * E * inercia / longitud**3
+    assert -carga / k_viga == pytest.approx(-carga * longitud**3 / (3 * E * inercia), rel=RTOL, abs=ATOL)
+
+
+def test_voladizo_sin_cargas_queda_en_cero():
+    datos = _modelo_tirante(2.0, 2.0, 1.0e-5, 0.02, 1.0e-4, 0.0)
+    datos["loads"] = []
+    resultado = resolver(cargar_modelo(datos))
+    assert resultado.desplazamientos["B"] == (0.0, 0.0, 0.0)
+    assert resultado.desplazamientos["C"][2] == 0.0
+    assert resultado.axiales == {"AB": 0.0, "BC": 0.0}
+    assert resultado.reacciones["A"] == (0.0, 0.0, 0.0)
+    assert resultado.reacciones["C"] == (0.0, 0.0, 0.0)
+
+
+def test_nudo_interno_solo_con_barras_articuladas_no_es_singular():
+    longitud = 3.0
+    altura = 2.0
+    inercia = 1.0e-5
+    carga = 1000.0
+    rigidez = E * inercia
+    modelo = cargar_modelo(
+        {
+            "nodes": [
+                {"id": "A", "x": 0, "y": 0},
+                {"id": "B", "x": longitud, "y": 0},
+                {"id": "E", "x": longitud, "y": -altura},
+                {"id": "F", "x": 0, "y": -altura},
+            ],
+            "bars": [
+                {"id": "AB", "i": "A", "j": "B", "E": E, "A": 0.02, "I": inercia},
+                {"id": "BE", "i": "B", "j": "E", "E": E, "A": 1.0e-4},
+                {"id": "EF", "i": "E", "j": "F", "E": E, "A": 1.0e-4},
+            ],
+            "supports": [{"node": "A", "type": "empotrado"}, {"node": "F", "type": "fijo"}],
+            "loads": [{"node": "B", "fy": -carga}],
+        }
+    )
+    resultado = resolver(modelo)
+    assert resultado.desplazamientos["B"][1] == pytest.approx(-carga * longitud**3 / (3 * rigidez), rel=RTOL, abs=ATOL)
+    assert resultado.desplazamientos["B"][2] == pytest.approx(-carga * longitud**2 / (2 * rigidez), rel=RTOL, abs=ATOL)
+    assert resultado.desplazamientos["E"][0] == pytest.approx(0.0, abs=ATOL)
+    assert resultado.desplazamientos["E"][1] == pytest.approx(resultado.desplazamientos["B"][1], rel=RTOL, abs=ATOL)
+    assert resultado.desplazamientos["E"][2] == 0.0
+    assert resultado.desplazamientos["F"][2] == 0.0
+    assert resultado.axiales["BE"] == pytest.approx(0.0, abs=ATOL)
+    assert resultado.axiales["EF"] == pytest.approx(0.0, abs=ATOL)
+    assert resultado.reacciones["A"] == pytest.approx((0.0, carga, carga * longitud), rel=RTOL, abs=ATOL)
+    _eq(modelo, resultado)
+
+
+def _arriostrado(altura, luz, inercia, area_columna, area_tirante, carga):
+    longitud = math.hypot(luz, altura)
+    coseno = luz / longitud
+    seno = -altura / longitud
+    k = E * area_tirante / longitud
+    axial = E * area_columna / altura
+    flexion = 3 * E * inercia / altura**3
+    denominador = axial + k * seno * seno
+    rigidez = flexion + k * coseno * coseno - (k * coseno * seno) ** 2 / denominador
+    corrimiento = carga / rigidez
+    vertical = -(k * coseno * seno) * corrimiento / denominador
+    giro = -1.5 * corrimiento / altura
+    return corrimiento, vertical, giro
+
+
+def test_columna_con_tirante_diagonal():
+    altura = 3.0
+    luz = 4.0
+    inercia = 1.0e-5
+    area_columna = 0.02
+    area_tirante = 1.0e-4
+    carga = 1000.0
+    corrimiento, vertical, giro = _arriostrado(altura, luz, inercia, area_columna, area_tirante, carga)
+    modelo = cargar_modelo(
+        {
+            "nodes": [
+                {"id": "A", "x": 0, "y": 0},
+                {"id": "B", "x": 0, "y": altura},
+                {"id": "C", "x": luz, "y": 0},
+            ],
+            "bars": [
+                {"id": "AB", "i": "A", "j": "B", "E": E, "A": area_columna, "I": inercia},
+                {"id": "BC", "i": "B", "j": "C", "E": E, "A": area_tirante},
+            ],
+            "supports": [{"node": "A", "type": "empotrado"}, {"node": "C", "type": "fijo"}],
+            "loads": [{"node": "B", "fx": carga}],
+        }
+    )
+    resultado = resolver(modelo)
+    assert resultado.desplazamientos["B"][0] == pytest.approx(corrimiento, rel=RTOL, abs=ATOL)
+    assert resultado.desplazamientos["B"][1] == pytest.approx(vertical, rel=RTOL, abs=ATOL)
+    assert resultado.desplazamientos["B"][2] == pytest.approx(giro, rel=RTOL, abs=ATOL)
+    assert resultado.desplazamientos["C"][2] == 0.0
+    tirante = resultado.esfuerzos["BC"]
+    assert (tirante.v_i, tirante.v_j, tirante.m_i, tirante.m_j) == (0.0, 0.0, 0.0, 0.0)
+    longitud = math.hypot(luz, altura)
+    alargamiento = -(luz * resultado.desplazamientos["B"][0] - altura * resultado.desplazamientos["B"][1]) / longitud
+    assert tirante.n_i == pytest.approx(E * area_tirante / longitud * alargamiento, rel=RTOL, abs=ATOL)
+    _eq(modelo, resultado)
+    suelto, _, giro_suelto = _arriostrado(altura, luz, inercia, area_columna, 0.0, carga)
+    assert suelto == pytest.approx(carga * altura**3 / (3 * E * inercia), rel=RTOL, abs=ATOL)
+    assert giro_suelto == pytest.approx(-carga * altura**2 / (2 * E * inercia), rel=RTOL, abs=ATOL)
+
+
+def test_un_momento_en_un_giro_sin_barra_de_marco_es_singular():
+    datos = _modelo_tirante(2.0, 2.0, 1.0e-5, 0.02, 1.0e-4, 0.0)
+    datos["loads"] = [{"node": "C", "mz": 10.0}]
+    with pytest.raises(EstructuraInestable, match="singular"):
+        resolver(cargar_modelo(datos))
+
+
+def test_una_barra_articulada_no_acepta_qy_ni_releases():
+    datos = _modelo_tirante(2.0, 2.0, 1.0e-5, 0.02, 1.0e-4, 1000.0)
+    datos["distributed_loads"] = [{"bar": "BC", "qy": -10.0}]
+    with pytest.raises(ErrorDeModelo, match="carga transversal"):
+        cargar_modelo(datos)
+    datos["distributed_loads"] = [{"bar": "BC", "qx": -10.0}]
+    datos["bars"][1]["releases"] = ["i", "j"]
+    with pytest.raises(ErrorDeModelo, match="ya es articulada"):
+        cargar_modelo(datos)
+
+
+def test_barras_colineales_siguen_siendo_un_mecanismo_dentro_de_un_marco():
+    modelo = cargar_modelo(
+        {
+            "nodes": [
+                {"id": "A", "x": 0, "y": 0},
+                {"id": "B", "x": 2, "y": 0},
+                {"id": "D", "x": 4, "y": 0},
+                {"id": "C", "x": 6, "y": 0},
+            ],
+            "bars": [
+                {"id": "AB", "i": "A", "j": "B", "E": E, "A": 0.02, "I": 1e-5},
+                {"id": "BD", "i": "B", "j": "D", "E": E, "A": 1e-4},
+                {"id": "DC", "i": "D", "j": "C", "E": E, "A": 1e-4},
+            ],
+            "supports": [{"node": "A", "type": "empotrado"}, {"node": "C", "type": "fijo"}],
+            "loads": [{"node": "B", "fy": -1000}],
+        }
+    )
+    with pytest.raises(EstructuraInestable, match="singular"):
+        resolver(modelo)
+
+
+def test_el_giro_suelto_no_borra_la_viga_biempotrada():
+    luz = 4.0
+    carga = 12.0
+    datos = {
+        "nodes": [
+            {"id": "A", "x": 0, "y": 0},
+            {"id": "B", "x": luz, "y": 0},
+            {"id": "D", "x": 1, "y": 2},
+        ],
+        "bars": [
+            {"id": "AB", "i": "A", "j": "B", "E": E, "A": 1.0, "I": 1.0},
+            {"id": "AD", "i": "A", "j": "D", "E": E, "A": 0.2},
+        ],
+        "supports": [
+            {"node": "A", "type": "empotrado"},
+            {"node": "B", "type": "empotrado"},
+            {"node": "D", "type": "fijo"},
+        ],
+        "distributed_loads": [{"bar": "AB", "qy": -carga}],
+    }
+    modelo = cargar_modelo(datos)
+    resultado = resolver(modelo)
+    assert resultado.reacciones["A"] == pytest.approx((0.0, carga * luz / 2, carga * luz**2 / 12), rel=RTOL, abs=ATOL)
+    assert resultado.reacciones["B"] == pytest.approx((0.0, carga * luz / 2, -carga * luz**2 / 12), rel=RTOL, abs=ATOL)
+    assert resultado.reacciones["D"] == pytest.approx((0.0, 0.0, 0.0), abs=ATOL)
+    assert resultado.desplazamientos["D"][2] == 0.0
+    assert resultado.axiales["AD"] == pytest.approx(0.0, abs=ATOL)
+    _eq(modelo, resultado)
+    datos["distributed_loads"] = []
+    modelo = cargar_modelo(datos)
+    resultado = resolver(modelo)
+    assert resultado.desplazamientos["A"] == (0.0, 0.0, 0.0)
+    assert resultado.desplazamientos["B"] == (0.0, 0.0, 0.0)
+    assert resultado.desplazamientos["D"] == (0.0, 0.0, 0.0)
+    assert resultado.reacciones["A"] == (0.0, 0.0, 0.0)
+    assert resultado.reacciones["B"] == (0.0, 0.0, 0.0)
+    assert resultado.reacciones["D"] == (0.0, 0.0, 0.0)
+
+
+def test_qx_en_un_tirante_entre_apoyos_que_no_se_mueven():
+    longitud = 2.0
+    qx = -200.0
+    datos = {
+        "nodes": [
+            {"id": "A", "x": 0, "y": 0},
+            {"id": "B", "x": 4, "y": 0},
+            {"id": "D", "x": 0, "y": -longitud},
+        ],
+        "bars": [
+            {"id": "AB", "i": "A", "j": "B", "E": E, "A": 0.02, "I": 1.0e-5},
+            {"id": "AD", "i": "A", "j": "D", "E": E, "A": 1.0e-4},
+        ],
+        "supports": [
+            {"node": "A", "type": "empotrado"},
+            {"node": "B", "type": "empotrado"},
+            {"node": "D", "type": "fijo"},
+        ],
+        "distributed_loads": [{"bar": "AD", "qx": qx}],
+    }
+    modelo = cargar_modelo(datos)
+    resultado = resolver(modelo)
+    assert resultado.desplazamientos["D"] == (0.0, 0.0, 0.0)
+    tirante = resultado.esfuerzos["AD"]
+    assert tirante.n_i == pytest.approx(qx * longitud / 2, rel=RTOL, abs=ATOL)
+    assert tirante.n_j == pytest.approx(-qx * longitud / 2, rel=RTOL, abs=ATOL)
+    assert (tirante.v_i, tirante.v_j, tirante.m_i, tirante.m_j) == (0.0, 0.0, 0.0, 0.0)
+    _eq(modelo, resultado)
+
+
+def test_barras_colineales_en_diagonal_siguen_siendo_un_mecanismo():
+    modelo = cargar_modelo(
+        {
+            "nodes": [
+                {"id": "A", "x": 0, "y": 0},
+                {"id": "B", "x": 2, "y": 0},
+                {"id": "D", "x": 3, "y": 1},
+                {"id": "C", "x": 4, "y": 2},
+            ],
+            "bars": [
+                {"id": "AB", "i": "A", "j": "B", "E": E, "A": 0.02, "I": 1e-5},
+                {"id": "BD", "i": "B", "j": "D", "E": E, "A": 1e-4},
+                {"id": "DC", "i": "D", "j": "C", "E": E, "A": 1e-4},
+            ],
+            "supports": [{"node": "A", "type": "empotrado"}, {"node": "C", "type": "fijo"}],
+        }
+    )
+    with pytest.raises(EstructuraInestable, match="singular"):
+        resolver(modelo)
+
+
+def test_cli_del_voladizo_con_tirante(tmp_path, capsys):
+    longitud = 2.0
+    altura = 2.0
+    inercia = 1.0e-5
+    area = 1.0e-4
+    carga = 1000.0
+    flecha, _, _, _ = _tirante_vertical(longitud, altura, inercia, area, carga)
+    ruta = tmp_path / "tirante.json"
+    ruta.write_text(
+        json.dumps(_modelo_tirante(longitud, altura, inercia, 0.02, area, carga)),
+        encoding="utf-8",
+    )
+    codigo = main(["solve", str(ruta)])
+    capturado = capsys.readouterr()
+    assert codigo == 0
+    assert capturado.err == ""
+    assert f"{flecha:.6e}" in capturado.out
+    assert "0.000000e+00" in capturado.out

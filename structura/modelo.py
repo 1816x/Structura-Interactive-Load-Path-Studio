@@ -134,20 +134,18 @@ def validar(modelo: Modelo) -> None:
                 f"La barra {barra.id} tiene longitud cero: los nodos {barra.i} y {barra.j} coinciden."
             )
     marco = es_marco(modelo)
-    if marco:
-        sin_inercia = [barra.id for barra in modelo.barras if barra.I is None]
-        if sin_inercia:
+    for barra in modelo.barras:
+        if not (barra.libera_giro_i or barra.libera_giro_j):
+            continue
+        if not marco:
             raise ErrorDeModelo(
-                "En un marco todas las barras llevan inercia I. "
-                f"Falta en: {', '.join(sin_inercia)}."
+                f"La barra {barra.id} libera un giro, y una armadura no tiene giro. "
+                "Añade I a una barra si el modelo es un marco."
             )
-    else:
-        for barra in modelo.barras:
-            if barra.libera_giro_i or barra.libera_giro_j:
-                raise ErrorDeModelo(
-                    f"La barra {barra.id} libera un giro, y una armadura no tiene giro. "
-                    "Añade I a todas las barras si el modelo es un marco."
-                )
+        if barra.I is None:
+            raise ErrorDeModelo(
+                f"La barra {barra.id} no tiene inercia: ya es articulada. Quita releases."
+            )
     if not modelo.apoyos:
         raise ErrorDeModelo("El modelo no tiene apoyos: la estructura no está sujeta.")
     vistos: set[str] = set()
@@ -161,7 +159,7 @@ def validar(modelo: Modelo) -> None:
         if apoyo.retiene_giro and not marco:
             raise ErrorDeModelo(
                 f"El apoyo del nodo {apoyo.nodo} es empotrado, y una armadura no tiene giro. "
-                "Quita el empotramiento o añade I a todas las barras."
+                "Quita el empotramiento o añade I a una barra."
             )
         vistos.add(apoyo.nodo)
     for carga in modelo.cargas:
@@ -170,16 +168,25 @@ def validar(modelo: Modelo) -> None:
         if carga.mz != 0.0 and not marco:
             raise ErrorDeModelo(
                 f"La carga del nodo {carga.nodo} trae un momento mz, y una armadura no tiene giro. "
-                "Añade I a todas las barras si el modelo es un marco."
+                "Añade I a una barra si el modelo es un marco."
             )
-    conocidas = {barra.id for barra in modelo.barras}
+    por_id = {barra.id: barra for barra in modelo.barras}
+    transversal = {barra.id: 0.0 for barra in modelo.barras}
     for repartida in modelo.repartidas:
-        if repartida.barra not in conocidas:
+        if repartida.barra not in por_id:
             raise ErrorDeModelo(f"La carga repartida cita la barra {repartida.barra}, que no existe.")
         if not marco:
             raise ErrorDeModelo(
                 f"La carga repartida de la barra {repartida.barra} no cabe en una armadura. "
-                "Añade I a todas las barras si el modelo es un marco."
+                "Añade I a una barra si el modelo es un marco."
+            )
+        transversal[repartida.barra] += repartida.qy
+    if marco:
+        sin_flexion = [barra.id for barra in modelo.barras if barra.I is None and transversal[barra.id] != 0.0]
+        if sin_flexion:
+            raise ErrorDeModelo(
+                "Una barra sin inercia no resiste carga transversal qy. "
+                f"Llega en: {', '.join(sin_flexion)}. Pásala a los nudos o dale inercia."
             )
 
 

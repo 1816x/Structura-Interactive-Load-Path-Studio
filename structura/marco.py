@@ -51,7 +51,7 @@ def resolver_marco(modelo: Modelo) -> Resultado:
             seno=seno,
             longitud=longitud,
             rigidez_axial=barra.E * barra.A / longitud,
-            rigidez_flexion=barra.E * barra.I,
+            rigidez_flexion=0.0 if barra.I is None else barra.E * barra.I,
             qx=qx,
             qy=qy,
             libera_i=barra.libera_giro_i,
@@ -98,7 +98,11 @@ def resolver_marco(modelo: Modelo) -> Resultado:
     desplazamiento = np.zeros(grados)
     libres = np.flatnonzero(~retenido)
     if libres.size:
-        desplazamiento[libres] = _resolver_equilibrada(rigidez[np.ix_(libres, libres)], fuerzas[libres])
+        desplazamiento[libres] = _resolver_equilibrada(
+            rigidez[np.ix_(libres, libres)],
+            fuerzas[libres],
+            (libres % 3) == 2,
+        )
 
     reacciones_vector = rigidez @ desplazamiento - fuerzas
     desplazamientos: dict[str, tuple[float, float, float]] = {}
@@ -211,16 +215,19 @@ def _transformacion(coseno: float, seno: float) -> np.ndarray:
     return transformacion
 
 
-def _resolver_equilibrada(matriz: np.ndarray, lado: np.ndarray) -> np.ndarray:
+def _resolver_equilibrada(matriz: np.ndarray, lado: np.ndarray, giro: np.ndarray) -> np.ndarray:
     diagonal = np.diag(matriz).astype(float)
-    activo = diagonal > 0.0
-    suelto = ~activo
+    nulo = diagonal <= 0.0
+    if np.any(nulo & ~giro):
+        _singular()
+    suelto = nulo & giro
     techo = float(np.max(np.abs(lado))) if lado.size else 0.0
     if np.any(np.abs(lado[suelto]) > 1e-8 * techo):
         _singular()
+    activo = ~nulo
     coeficientes = np.zeros(lado.shape)
     if not np.any(activo):
-        _singular()
+        return coeficientes
     bloque = matriz[np.ix_(activo, activo)]
     escala = np.sqrt(diagonal[activo])
     equilibrada = bloque / escala[:, None] / escala[None, :]

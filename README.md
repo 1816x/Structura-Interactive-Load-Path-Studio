@@ -2,7 +2,7 @@
 
 Análisis estático lineal de armaduras y marcos planos por el método de la rigidez directa.
 
-El programa lee nodos, barras, apoyos y cargas, ensambla la matriz de rigidez global y escribe desplazamientos y reacciones. En una armadura, la fuerza axial de cada barra: tracción positiva, compresión negativa. En un marco, los esfuerzos de extremo N, V y M. Una barra sin inercia `I` es de armadura. Una barra con `I` es de marco. Entonces todas tienen que llevarla.
+El programa lee nodos, barras, apoyos y cargas, ensambla la matriz de rigidez global y escribe desplazamientos y reacciones. En una armadura, la fuerza axial de cada barra: tracción positiva, compresión negativa. En un marco, los esfuerzos de extremo N, V y M. Una barra sin inercia `I` es articulada. Si ninguna barra trae `I`, el modelo es una armadura. Si alguna la trae, es un marco, y las barras sin `I` siguen articuladas dentro de ese marco.
 
 ## Instalar
 
@@ -97,10 +97,10 @@ Las claves están en inglés. Las unidades las elige quien escribe el archivo: t
 | Clave | Qué es |
 |---|---|
 | `nodes` | `id`, `x`, `y`. El id puede ser texto o entero. |
-| `bars` | `i`, `j`, `E`, `A`. `id` es opcional; si falta, se usa `i-j`. `E` y `A` tienen que ser mayores que cero. `I`, si está, es la inercia y tiene que ser mayor que cero: el modelo pasa a ser un marco. `releases` es opcional y solo vale en un marco: una lista con `i`, `j` o los dos. Corta el giro de ese extremo. |
+| `bars` | `i`, `j`, `E`, `A`. `id` es opcional; si falta, se usa `i-j`. `E` y `A` tienen que ser mayores que cero. `I`, si está, es la inercia y tiene que ser mayor que cero. Con una sola `I`, el modelo es un marco; una barra que no la trae es articulada y solo aporta axil. `releases` es opcional y solo vale en una barra con `I`: una lista con `i`, `j` o los dos. Corta el giro de ese extremo. |
 | `supports` | Un apoyo por nodo. |
 | `loads` | `fx`, `fy` y, en un marco, `mz`. Si falta la lista, no hay cargas nodales. Varias cargas en el mismo nodo se suman. |
-| `distributed_loads` | Solo en un marco. `bar`, `qx`, `qy`: fuerza por unidad de longitud en ejes locales de la barra. Si falta la lista, no hay carga repartida. |
+| `distributed_loads` | Solo en un marco. `bar`, `qx`, `qy`: fuerza por unidad de longitud en ejes locales de la barra. En una barra sin `I` solo cabe `qx`. Si falta la lista, no hay carga repartida. |
 
 Apoyos:
 
@@ -139,7 +139,8 @@ Marcos, en `tests/test_marcos.py`:
 - viga empotrada con carga en la punta, y la misma pieza en vertical;
 - viga simplemente apoyada con carga uniforme, con la flecha en el centro;
 - marco de un vano con bases empotradas;
-- viga biempotrada con una liberación de giro en un extremo.
+- viga biempotrada con una liberación de giro en un extremo;
+- voladizo con tirante vertical articulado, columna con tirante diagonal y nudo al que solo llegan barras articuladas.
 
 ## Fuera de alcance
 

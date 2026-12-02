@@ -1,8 +1,8 @@
 # Structura
 
-Análisis estático lineal de armaduras planas por el método de la rigidez directa.
+Análisis estático lineal de armaduras y marcos planos por el método de la rigidez directa.
 
-El programa lee nodos, barras articuladas, apoyos y cargas nodales, ensambla la matriz de rigidez global, aplica las condiciones de apoyo y escribe desplazamientos, reacciones y la fuerza axial de cada barra. La tracción es positiva y la compresión, negativa.
+El programa lee nodos, barras, apoyos y cargas, ensambla la matriz de rigidez global y escribe desplazamientos y reacciones. En una armadura, la fuerza axial de cada barra: tracción positiva, compresión negativa. En un marco, los esfuerzos de extremo N, V y M. Una barra sin inercia `I` es de armadura. Una barra con `I` es de marco. Entonces todas tienen que llevarla.
 
 ## Instalar
 
@@ -45,7 +45,35 @@ barra              N
    BC  -6.009252e+03
 ```
 
-Otros modelos en `ejemplos/`: `pratt.json`, `hiperestatica.json`, `inestable-faltan-barras.json`, `inestable-colineal.json`.
+Otros modelos de armadura en `ejemplos/`: `pratt.json`, `hiperestatica.json`, `inestable-faltan-barras.json`, `inestable-colineal.json`.
+
+## Un marco
+
+La viga empotrada de `ejemplos/viga-empotrada.json` mide 3 m, con E = 2×10¹¹ Pa, A = 0,02 m² e I = 10⁻⁵ m⁴. La carga es 1000 N hacia abajo en el extremo libre. La flecha de la resistencia de materiales es PL³/3EI = 4,5×10⁻³ m.
+
+```bash
+.venv/bin/structura solve ejemplos/viga-empotrada.json
+```
+
+```
+Desplazamientos nodales
+nodo            ux             uy             rz
+----  ------------  -------------  -------------
+   A  0.000000e+00   0.000000e+00   0.000000e+00
+   B  0.000000e+00  -4.500000e-03  -2.250000e-03
+
+Reacciones de apoyo
+nodo            Rx            Ry            Mz
+----  ------------  ------------  ------------
+   A  0.000000e+00  1.000000e+03  3.000000e+03
+
+Fuerzas de extremo (N tensión +; V local; M antihorario +)
+barra            Ni            Vi            Mi            Nj             Vj            Mj
+-----  ------------  ------------  ------------  ------------  -------------  ------------
+   AB  0.000000e+00  1.000000e+03  3.000000e+03  0.000000e+00  -1.000000e+03  0.000000e+00
+```
+
+`ejemplos/viga-simple.json` es la viga apoyada con carga uniforme. Lleva un nudo en el centro: la flecha 5wL⁴/384EI y el momento wL²/8 están en el vano, y una barra sola entre los apoyos no los escribe. `ejemplos/portico.json` es un marco de un vano con las dos bases empotradas y carga horizontal en el dintel.
 
 Si el modelo no se puede calcular, el programa no imprime tabla. Escribe el motivo en la salida de error y termina con código 1. Por ejemplo, `inestable-faltan-barras.json` responde:
 
@@ -69,22 +97,26 @@ Las claves están en inglés. Las unidades las elige quien escribe el archivo: t
 | Clave | Qué es |
 |---|---|
 | `nodes` | `id`, `x`, `y`. El id puede ser texto o entero. |
-| `bars` | `i`, `j`, `E`, `A`. `id` es opcional; si falta, se usa `i-j`. `E` y `A` tienen que ser mayores que cero. |
+| `bars` | `i`, `j`, `E`, `A`. `id` es opcional; si falta, se usa `i-j`. `E` y `A` tienen que ser mayores que cero. `I`, si está, es la inercia y tiene que ser mayor que cero: el modelo pasa a ser un marco. `releases` es opcional y solo vale en un marco: una lista con `i`, `j` o los dos. Corta el giro de ese extremo. |
 | `supports` | Un apoyo por nodo. |
-| `loads` | `fx` y `fy`. Si falta la lista, no hay cargas. Varias cargas en el mismo nodo se suman. |
+| `loads` | `fx`, `fy` y, en un marco, `mz`. Si falta la lista, no hay cargas nodales. Varias cargas en el mismo nodo se suman. |
+| `distributed_loads` | Solo en un marco. `bar`, `qx`, `qy`: fuerza por unidad de longitud en ejes locales de la barra. Si falta la lista, no hay carga repartida. |
 
 Apoyos:
 
 | `type` | Qué anula |
 |---|---|
-| `fijo` | `ux` y `uy` |
-| `rodillo_x` | `ux`. `uy` queda libre. |
-| `rodillo_y` | `uy`. `ux` queda libre. Es el apoyo móvil de un puente. |
+| `fijo` | `ux` y `uy`. En un marco el giro queda libre. |
+| `empotrado` | `ux`, `uy` y el giro. Solo en un marco. |
+| `rodillo_x` | `ux`. `uy` queda libre. En un marco, el giro también queda libre. |
+| `rodillo_y` | `uy`. `ux` queda libre. Es el apoyo móvil de un puente. En un marco, el giro queda libre. |
 | `rodillo` con `"direction": "x"` o `"y"` | Lo mismo que `rodillo_x` o `rodillo_y`. |
 
-La dirección que lleva el nombre es el desplazamiento que se anula, y por tanto el eje de la reacción. Un valor por debajo de 10⁻⁹ veces el mayor de su familia (desplazamientos por un lado, fuerzas por otro) se imprime como cero: es residuo de redondeo, no un resultado.
+La dirección que lleva el nombre es el desplazamiento que se anula, y por tanto el eje de la reacción. Un valor por debajo de 10⁻⁹ veces el mayor de su familia se imprime como cero: es residuo de redondeo, no un resultado. En una armadura las familias son los desplazamientos y las fuerzas. En un marco son las traslaciones, los giros, las fuerzas y los momentos.
 
-La reacción que se imprime es la fuerza que el apoyo ejerce sobre el nodo.
+La reacción que se imprime es la fuerza o el momento que el apoyo ejerce sobre el nodo.
+
+En un marco el eje local x de cada barra va de i a j, y el eje local y se obtiene girándolo 90° en sentido antihorario. N positivo es tracción. V y M son lo que el nudo ejerce sobre la barra. El momento positivo es antihorario. `qy` positivo empuja hacia el eje local y.
 
 ## Pruebas
 
@@ -92,14 +124,23 @@ La reacción que se imprime es la fuerza que el apoyo ejerce sobre el nodo.
 .venv/bin/python -m pytest -q
 ```
 
-La suite compara tres configuraciones de libro con su solución cerrada, con tolerancia relativa 10⁻⁶:
+La suite compara las armaduras y los marcos de libro con su solución cerrada, con tolerancia relativa 10⁻⁶.
+
+Armaduras:
 
 - armadura triangular de tres barras, isostática, con carga vertical en el vértice;
 - Pratt de dos paneles (paneles de 4 m y canto de 3 m, diagonales 3-4-5), resuelta por nudos y comprobada por trabajo virtual;
 - celosía hiperestática de tres barras que concurren en un nudo libre (dos oblicuas y una vertical), de grado 1.
 
-También se comprueba que la suma de reacciones equilibra las cargas (fuerzas y momento), que cada nudo está en equilibrio, y que una estructura inestable —por faltarle vínculos o por ser singular la matriz— termina con un error que lo dice.
+También se comprueba que la suma de reacciones equilibra las cargas (fuerzas y momento), que cada nudo de la armadura está en equilibrio, y que una estructura inestable —por faltarle vínculos o por ser singular la matriz— termina con un error que lo dice.
+
+Marcos, en `tests/test_marcos.py`:
+
+- viga empotrada con carga en la punta, y la misma pieza en vertical;
+- viga simplemente apoyada con carga uniforme, con la flecha en el centro;
+- marco de un vano con bases empotradas;
+- viga biempotrada con una liberación de giro en un extremo.
 
 ## Fuera de alcance
 
-Interfaz, gráficos, armaduras en 3D, vigas, marcos y cualquier análisis no lineal.
+Interfaz, gráficos, estructuras en 3D y cualquier análisis no lineal.

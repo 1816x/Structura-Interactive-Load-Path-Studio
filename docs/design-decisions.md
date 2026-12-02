@@ -19,3 +19,13 @@
 **Descartamos:** el pack de diseño, porque `ui` es `no`. También una rama intermedia de integración: la rama de trabajo sale de `main` y el pull request lo fusiona Santiago.
 
 **Lo reabriríamos si:** aparece una interfaz. Entonces se añade el pack de diseño y su manual, no antes.
+
+## 2 de diciembre de 2026 — El marco usa el mismo modelo que la armadura
+
+**Hacemos:** una barra con `I` se resuelve como viga-columna de Euler-Bernoulli, con `ux`, `uy` y `rz`. Sin `I`, sigue siendo armadura. El comando sigue siendo `structura solve`.
+
+**Porque:** el hueco era fiarse del número de un marco con los mismos casos de libro, no abrir otro programa. `fijo` no pasa a significar empotramiento: en la armadura ya quiere decir que se anulan `ux` y `uy`.
+
+**Descartamos:** un subcomando aparte, y mezclar en un mismo archivo barras con `I` y barras sin ella. También queda fuera liberar un desplazamiento que no sea el giro.
+
+**Lo reabriríamos si:** hace falta una barra articulada dentro de un marco, o una liberación de axil o de cortante.

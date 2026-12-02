@@ -22,6 +22,9 @@ class Barra:
     j: str
     E: float
     A: float
+    I: float | None = None
+    libera_giro_i: bool = False
+    libera_giro_j: bool = False
 
 
 @dataclass(frozen=True)
@@ -29,6 +32,7 @@ class Apoyo:
     nodo: str
     retiene_x: bool
     retiene_y: bool
+    retiene_giro: bool = False
 
 
 @dataclass(frozen=True)
@@ -36,6 +40,14 @@ class Carga:
     nodo: str
     fx: float
     fy: float
+    mz: float = 0.0
+
+
+@dataclass(frozen=True)
+class CargaRepartida:
+    barra: str
+    qx: float
+    qy: float
 
 
 @dataclass(frozen=True)
@@ -44,6 +56,11 @@ class Modelo:
     barras: tuple[Barra, ...]
     apoyos: tuple[Apoyo, ...]
     cargas: tuple[Carga, ...]
+    repartidas: tuple[CargaRepartida, ...] = ()
+
+
+def es_marco(modelo: Modelo) -> bool:
+    return any(barra.I is not None for barra in modelo.barras)
 
 
 def cargar_modelo(origen: dict | str | Path) -> Modelo:
@@ -75,7 +92,11 @@ def interpretar(datos: object) -> Modelo:
     barras = tuple(_barra(item, posicion) for posicion, item in enumerate(_lista(datos, "bars"), start=1))
     apoyos = tuple(_apoyo(item, posicion) for posicion, item in enumerate(_lista(datos, "supports"), start=1))
     cargas = tuple(_carga(item, posicion) for posicion, item in enumerate(_lista(datos, "loads", obligatoria=False), start=1))
-    return Modelo(nodos=nodos, barras=barras, apoyos=apoyos, cargas=cargas)
+    repartidas = tuple(
+        _repartida(item, posicion)
+        for posicion, item in enumerate(_lista(datos, "distributed_loads", obligatoria=False), start=1)
+    )
+    return Modelo(nodos=nodos, barras=barras, apoyos=apoyos, cargas=cargas, repartidas=repartidas)
 
 
 def validar(modelo: Modelo) -> None:
@@ -102,26 +123,64 @@ def validar(modelo: Modelo) -> None:
                 f"La barra {barra.id} necesita módulo E y área A mayores que cero "
                 f"(llegó E={barra.E}, A={barra.A})."
             )
+        if barra.I is not None and barra.I <= 0:
+            raise ErrorDeModelo(
+                f"La barra {barra.id} necesita inercia I mayor que cero (llegó I={barra.I})."
+            )
         xi, yi = coordenadas[barra.i]
         xj, yj = coordenadas[barra.j]
         if math.hypot(xj - xi, yj - yi) == 0.0:
             raise ErrorDeModelo(
                 f"La barra {barra.id} tiene longitud cero: los nodos {barra.i} y {barra.j} coinciden."
             )
+    marco = es_marco(modelo)
+    if marco:
+        sin_inercia = [barra.id for barra in modelo.barras if barra.I is None]
+        if sin_inercia:
+            raise ErrorDeModelo(
+                "En un marco todas las barras llevan inercia I. "
+                f"Falta en: {', '.join(sin_inercia)}."
+            )
+    else:
+        for barra in modelo.barras:
+            if barra.libera_giro_i or barra.libera_giro_j:
+                raise ErrorDeModelo(
+                    f"La barra {barra.id} libera un giro, y una armadura no tiene giro. "
+                    "Añade I a todas las barras si el modelo es un marco."
+                )
     if not modelo.apoyos:
-        raise ErrorDeModelo("El modelo no tiene apoyos: la armadura no está sujeta.")
+        raise ErrorDeModelo("El modelo no tiene apoyos: la estructura no está sujeta.")
     vistos: set[str] = set()
     for apoyo in modelo.apoyos:
         if apoyo.nodo not in conocidos:
             raise ErrorDeModelo(f"El apoyo del nodo {apoyo.nodo} cita un nodo que no existe.")
         if apoyo.nodo in vistos:
             raise ErrorDeModelo(f"El nodo {apoyo.nodo} tiene dos apoyos; deja uno solo.")
-        if not apoyo.retiene_x and not apoyo.retiene_y:
+        if not apoyo.retiene_x and not apoyo.retiene_y and not apoyo.retiene_giro:
             raise ErrorDeModelo(f"El apoyo del nodo {apoyo.nodo} no retiene ningún desplazamiento.")
+        if apoyo.retiene_giro and not marco:
+            raise ErrorDeModelo(
+                f"El apoyo del nodo {apoyo.nodo} es empotrado, y una armadura no tiene giro. "
+                "Quita el empotramiento o añade I a todas las barras."
+            )
         vistos.add(apoyo.nodo)
     for carga in modelo.cargas:
         if carga.nodo not in conocidos:
             raise ErrorDeModelo(f"La carga del nodo {carga.nodo} cita un nodo que no existe.")
+        if carga.mz != 0.0 and not marco:
+            raise ErrorDeModelo(
+                f"La carga del nodo {carga.nodo} trae un momento mz, y una armadura no tiene giro. "
+                "Añade I a todas las barras si el modelo es un marco."
+            )
+    conocidas = {barra.id for barra in modelo.barras}
+    for repartida in modelo.repartidas:
+        if repartida.barra not in conocidas:
+            raise ErrorDeModelo(f"La carga repartida cita la barra {repartida.barra}, que no existe.")
+        if not marco:
+            raise ErrorDeModelo(
+                f"La carga repartida de la barra {repartida.barra} no cabe en una armadura. "
+                "Añade I a todas las barras si el modelo es un marco."
+            )
 
 
 def _lista(datos: dict, clave: str, obligatoria: bool = True) -> list:
@@ -159,20 +218,27 @@ def _barra(item: object, posicion: int) -> Barra:
         identificador = f"{inicio}-{fin}"
     else:
         identificador = _identificador(crudo, f"el id de la barra número {posicion}")
+    inercia = datos.get("I", None)
+    if inercia is not None:
+        inercia = _numero(inercia, f"la inercia I de la barra número {posicion}")
+    libera_i, libera_j = _liberaciones(datos.get("releases", []), posicion)
     return Barra(
         id=identificador,
         i=inicio,
         j=fin,
         E=_numero(datos.get("E"), f"el módulo E de la barra número {posicion}"),
         A=_numero(datos.get("A"), f"el área A de la barra número {posicion}"),
+        I=inercia,
+        libera_giro_i=libera_i,
+        libera_giro_j=libera_j,
     )
 
 
 def _apoyo(item: object, posicion: int) -> Apoyo:
     datos = _objeto(item, f"El apoyo número {posicion}")
     nodo = _identificador(datos.get("node"), f"el nodo del apoyo número {posicion}")
-    retiene_x, retiene_y = _retenciones(datos.get("type"), datos.get("direction"), posicion)
-    return Apoyo(nodo=nodo, retiene_x=retiene_x, retiene_y=retiene_y)
+    retiene_x, retiene_y, retiene_giro = _retenciones(datos.get("type"), datos.get("direction"), posicion)
+    return Apoyo(nodo=nodo, retiene_x=retiene_x, retiene_y=retiene_y, retiene_giro=retiene_giro)
 
 
 def _carga(item: object, posicion: int) -> Carga:
@@ -181,34 +247,76 @@ def _carga(item: object, posicion: int) -> Carga:
         nodo=_identificador(datos.get("node"), f"el nodo de la carga número {posicion}"),
         fx=_numero(datos.get("fx", 0), f"fx de la carga número {posicion}"),
         fy=_numero(datos.get("fy", 0), f"fy de la carga número {posicion}"),
+        mz=_numero(datos.get("mz", 0), f"mz de la carga número {posicion}"),
     )
 
 
-def _retenciones(tipo: object, direccion: object, posicion: int) -> tuple[bool, bool]:
+def _repartida(item: object, posicion: int) -> CargaRepartida:
+    datos = _objeto(item, f"La carga repartida número {posicion}")
+    return CargaRepartida(
+        barra=_identificador(datos.get("bar"), f"la barra de la carga repartida número {posicion}"),
+        qx=_numero(datos.get("qx", 0), f"qx de la carga repartida número {posicion}"),
+        qy=_numero(datos.get("qy", 0), f"qy de la carga repartida número {posicion}"),
+    )
+
+
+def _liberaciones(valor: object, posicion: int) -> tuple[bool, bool]:
+    if valor is None:
+        return False, False
+    if not isinstance(valor, list):
+        raise ErrorDeModelo(
+            f"releases de la barra número {posicion} tiene que ser una lista de extremos ('i', 'j')."
+        )
+    libera_i = False
+    libera_j = False
+    for extremo in valor:
+        if not isinstance(extremo, str):
+            raise ErrorDeModelo(
+                f"La liberación de la barra número {posicion} tiene que ser 'i' o 'j', y llegó {extremo!r}."
+            )
+        nombre = extremo.strip().lower()
+        if nombre == "i":
+            if libera_i:
+                raise ErrorDeModelo(f"La barra número {posicion} repite la liberación del extremo i.")
+            libera_i = True
+        elif nombre == "j":
+            if libera_j:
+                raise ErrorDeModelo(f"La barra número {posicion} repite la liberación del extremo j.")
+            libera_j = True
+        else:
+            raise ErrorDeModelo(
+                f"La barra número {posicion} libera {extremo!r}. Solo se libera el giro, con 'i' o 'j'."
+            )
+    return libera_i, libera_j
+
+
+def _retenciones(tipo: object, direccion: object, posicion: int) -> tuple[bool, bool, bool]:
     if not isinstance(tipo, str):
         raise ErrorDeModelo(
-            f"El apoyo número {posicion} necesita type 'fijo', 'rodillo_x' o 'rodillo_y'."
+            f"El apoyo número {posicion} necesita type 'fijo', 'empotrado', 'rodillo_x' o 'rodillo_y'."
         )
     nombre = tipo.strip().lower().replace("-", "_")
     if nombre == "fijo":
-        return True, True
+        return True, True, False
+    if nombre == "empotrado":
+        return True, True, True
     if nombre == "rodillo_x":
-        return True, False
+        return True, False, False
     if nombre == "rodillo_y":
-        return False, True
+        return False, True, False
     if nombre == "rodillo":
         eje = direccion.strip().lower() if isinstance(direccion, str) else ""
         if eje == "x":
-            return True, False
+            return True, False, False
         if eje == "y":
-            return False, True
+            return False, True, False
         raise ErrorDeModelo(
             f"El rodillo número {posicion} necesita direction 'x' o 'y' "
             "(el eje cuyo desplazamiento se anula)."
         )
     raise ErrorDeModelo(
         f"El apoyo número {posicion} tiene type {tipo!r}. "
-        "Usa 'fijo', 'rodillo_x', 'rodillo_y' o 'rodillo' con direction."
+        "Usa 'fijo', 'empotrado', 'rodillo_x', 'rodillo_y' o 'rodillo' con direction."
     )
 
 

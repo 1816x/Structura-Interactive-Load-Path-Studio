@@ -1,0 +1,21 @@
+# Decisiones de diseño
+
+## 2 de diciembre de 2026 — El oráculo se queda en Python
+
+**Hacemos:** el motor de esta etapa sigue en Python 3.11+ y numpy.
+
+**Porque:** las pruebas ya contrastan la triangular, la Pratt y la celosía de tres barras con su solución cerrada. Sirve para fiarse del número.
+
+**Descartamos:** reescribir ahora el solver a otro lenguaje. Un motor en el navegador (Rust a WASM, Next.js, OpenSeesPy) queda nombrado y sin decidir.
+
+**Lo reabriríamos si:** hace falta la pantalla o que el cálculo corra dentro del navegador. Lo decide Santiago.
+
+## 2 de diciembre de 2026 — El método de trabajo entra sin interfaz
+
+**Hacemos:** `AGENTS.md`, skills, verificadores, reglas, hook, entorno y CI viven en el repositorio. La memoria sigue en `.proyecto/`. El sello `estado_escrito_contra` apunta al `main` sobre el que se escribieron los apuntes.
+
+**Porque:** un cloud agent empieza cada ejecución sin la conversación anterior. Lo que no está en ficheros no existe. Lo que la máquina puede impedir (push a `main`, force-push, `--no-verify`, merge, despliegue a producción) lo impide el hook, y la CI corre las pruebas en cada pull request.
+
+**Descartamos:** el pack de diseño, porque `ui` es `no`. También una rama intermedia de integración: la rama de trabajo sale de `main` y el pull request lo fusiona Santiago.
+
+**Lo reabriríamos si:** aparece una interfaz. Entonces se añade el pack de diseño y su manual, no antes.

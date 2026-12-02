@@ -1,0 +1,28 @@
+name: Idea
+description: Una propuesta concreta. No arranca sola.
+title: "idea: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Una idea no lleva la etiqueta `agent-ready`. La promueve Santiago si quiere que se construya.
+  - type: textarea
+    id: que
+    attributes:
+      label: Qué
+      description: La propuesta, en concreto.
+    validations:
+      required: true
+  - type: textarea
+    id: por-que
+    attributes:
+      label: Por qué
+    validations:
+      required: true
+  - type: textarea
+    id: como
+    attributes:
+      label: Cómo se comprobaría
+      description: El comando o la prueba que diría si la idea funcionó.
+    validations:
+      required: true

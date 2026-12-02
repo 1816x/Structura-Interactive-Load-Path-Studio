@@ -1,0 +1,5 @@
+pruebas: .venv/bin/python -m pytest -q
+lint: —
+construir: python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+ui: no
+despliegue: no

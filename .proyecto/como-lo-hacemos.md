@@ -2,19 +2,27 @@
 
 ## Lenguaje y pruebas
 
-Python 3.11 o posterior, numpy para ensamblar y resolver la matriz de rigidez, pytest en `.venv`. El comando de la suite es `.venv/bin/python -m pytest -q`.
+**Hacemos:** Python 3.11 o posterior, numpy para ensamblar y resolver la matriz de rigidez, pytest en `.venv`. El comando de la suite es `.venv/bin/python -m pytest -q`.
 
-`development-workflow-main.zip` no nombra un lenguaje de producto. La única orden de pruebas que aparece en la plantilla es esa de pytest dentro de `.venv`. Numpy entra porque el trabajo es un sistema lineal denso y pequeño. Un solver escrito a mano en Python puro repetiría el mismo álgebra con más código; un lenguaje compilado no tenía código previo al que engancharse.
+**Porque:** el sistema es lineal, denso y pequeño. Esta etapa necesita un oráculo que se pueda contrastar con casos de libro, y no había código previo al que engancharse.
 
-## El zip
+**Descartamos:** un solver escrito a mano en Python puro, que repetiría el mismo álgebra con más código. También queda fuera de esta etapa un motor que corra en el navegador. La dirección que se ha nombrado para eso, y que no está decidida, es Rust compilado a WASM, una interfaz en Next.js y OpenSeesPy.
 
-No se versiona ya como archivo. Era el método de trabajo con agentes (plantilla de Claude Code y Codex, verificadores, skills de interfaz), no el solver. El commit `a3f2d98` lo conserva en el historial.
+**Lo reabriríamos si:** hace falta una pantalla o que el cálculo corra dentro del navegador. Esa decisión es de producto y la toma Santiago. Hasta entonces el motor de esta etapa sigue siendo el oráculo en Python.
 
-De ese método se queda lo que aplica a este repositorio: el estado en `.proyecto/`, la prosa en castellano según `estilo.md`, el código sin comentarios y la comprobación ejecutada, no razonada. No se copia el resto de la plantilla. Las skills de diseño van, según su propio README, a la máquina y no al repositorio, y el issue deja la interfaz fuera. El script `encargar` ni siquiera viene en el zip: la plantilla dice que hay que escribirlo para cada entorno. Esta sesión implementa el solver directamente porque el encargo es ese.
+## Método de trabajo
+
+**Hacemos:** el estado vive en `.proyecto/`. Cada cambio se comprueba ejecutándolo. Lo que llega a `main` lo fusiona Santiago. Los comandos de prueba y el hecho de que no hay interfaz están en `.proyecto/config.yaml`.
+
+**Porque:** la conversación se pierde; los ficheros no. El código va sin comentarios y la prosa sigue `estilo.md`.
+
+**Descartamos:** versionar el archivo del método, una rama intermedia de integración, y cualquier flujo en el que el agente fusione o despliegue solo.
+
+**Lo reabriríamos si:** el repositorio pasa a tener interfaz. Entonces se instala el pack de diseño, que hoy no corresponde.
 
 ## Ramas
 
-La plantilla separa `tarea/…`, `staging` y `main`, y pide que el agente no toque `main`. Esta entrega abre un pull request hacia `main` desde `cursor/solver-armadura-2d-c0cc` porque el encargo y las reglas de este agente lo piden así. No hay merge.
+La rama de trabajo es `cursor/…` y sale de `main`. El agente abre un pull request hacia `main` y no lo fusiona. No hay force-push, no hay `--no-verify` y no hay push directo a `main`.
 
 ## Modelo numérico
 

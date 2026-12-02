@@ -1,8 +1,16 @@
+---
+estado_escrito_contra: dc19b59e07008485f9a10a6e69bbbbc2acce63d5
+---
+
 # Tareas
 
 ⬜ pendiente · 🔄 en curso · ✅ hecha · ⛔ bloqueada · ❌ descartada
 
-✅ hecha · Solver de armadura 2D (issue 1)
+## Etapa 1 — Oráculo numérico de la armadura plana
+
+| # | | Tarea | Se comprueba con | Necesita |
+|---|---|-------|------------------|----------|
+| 1 | ✅ | Calcular el equilibrio de una armadura plana | `.venv/bin/python -m pytest -q` | — |
 
 Entrada JSON, rigidez directa, CLI `structura solve` y tabla de desplazamientos, reacciones y axiales.
 

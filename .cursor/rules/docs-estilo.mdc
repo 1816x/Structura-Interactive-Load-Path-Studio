@@ -1,0 +1,17 @@
+---
+description: Prosa del repositorio. Las siete reglas viven en .proyecto/estilo.md.
+globs: "**/*.md"
+alwaysApply: false
+---
+
+Al escribir o editar markdown, aplica `.proyecto/estilo.md`. En corto:
+
+1. Verbo concreto, voz activa.
+2. Un aviso dice qué rompe, por qué y cómo se arregla, en ese orden.
+3. Datos reales o «—».
+4. Qué hueco cerraba, antes de qué hace.
+5. Lo que no funcionó se anota en el diario.
+6. Un nombre por cosa.
+7. Sin relleno.
+
+No copies este fichero dentro de la prosa. Señálalo.

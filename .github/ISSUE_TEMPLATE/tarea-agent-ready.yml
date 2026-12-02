@@ -1,0 +1,46 @@
+name: Tarea para un agente
+description: Objetivo, lo que no se toca y el comando que tiene que pasar.
+title: "tarea: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Esta plantilla no pone la etiqueta `agent-ready`. Esa etiqueta la añade Santiago cuando quiere que un agente la tome.
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Qué hay que conseguir
+      description: El objetivo, no la implementación.
+    validations:
+      required: true
+  - type: textarea
+    id: no-tocar
+    attributes:
+      label: Qué no tocar
+      description: Lo que se rompe si se mueve.
+    validations:
+      required: true
+  - type: input
+    id: comando
+    attributes:
+      label: Comando exacto que debe pasar
+      placeholder: .venv/bin/python -m pytest -q
+    validations:
+      required: true
+  - type: textarea
+    id: nueve
+    attributes:
+      label: Lista de nueve comprobaciones
+      description: Deja en blanco el punto que no aplique y di por qué.
+      value: |
+        1. Dos veces:
+        2. Falla a la mitad:
+        3. «Ok» de verdad:
+        4. Vacío:
+        5. No pierde lo que traía:
+        6. Valores:
+        7. Córrelas tú:
+        8. Quién más lo usa:
+        9. Lo que ve el usuario:
+    validations:
+      required: true

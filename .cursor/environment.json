@@ -1,0 +1,3 @@
+{
+  "install": "sudo DEBIAN_FRONTEND=noninteractive apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y python3-venv python3-pip && py=$(python3 -c 'import sys; print(\"%d.%d\" % sys.version_info[:2])') && { sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \"python${py}-venv\" || true; } && python3 -m venv .venv && .venv/bin/pip install -e \".[dev]\""
+}

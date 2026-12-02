@@ -1,0 +1,32 @@
+version: 0.1.0
+# Primera instalación directa. El repo plantilla todavía no existe.
+# gestionado: una actualización puede reemplazarlo.
+# En AGENTS.md, lo gestionado es el bloque entre kit:inicio y kit:fin.
+# plantilla_de_stack: se propone el cambio; no se pisa lo que el repo ya tenga.
+# .proyecto/ y docs/ son del repo y no van en este fichero.
+gestionado:
+  "AGENTS.md": d3386bfa4d96b369bc0d7af50be7a81f5aff86ab0573e2461791e242ce3978ef
+  ".cursor/hooks.json": 16e5c422b98927abda2e25333de5c45eb1fe9d531d6784af10c86a2245a18c30
+  ".cursor/hooks/guardia.py": c56622a76c110f22af034f7c31ffcc742281215d1c662881c74233387c8e1b74
+  ".cursor/rules/docs-estilo.mdc": 8fbfa2db1bc253d95193f59e17233d028c31b7da2bd9790ece7aef2091d5d9f9
+  ".cursor/rules/pruebas-valores.mdc": 6dfc4b98fa933613c9540b312558b39a72d10851576cebff55c5f9761d4268aa
+  ".cursor/skills/planear/SKILL.md": 312f6d8aca6faec09bd2cd23384f505d93c136f06ae85e8c6d6d7eca3e2942a4
+  ".cursor/skills/trabajar/SKILL.md": ffb0c42fc3aaaa7aeae2f428b26969ccd36c25a7b9bdd76c2e7e455526e07bc4
+  ".cursor/skills/revisar/SKILL.md": 2ccb9e3dc49f930554ac2774cd612075b966ad7666108998dccac4836cb6c8fe
+  ".cursor/skills/retomar/SKILL.md": 466f8a46ff91813e9ab4da5037c6a938f873bd88fbfcb41f2f87b9e66b45ed91
+  ".cursor/skills/seguridad/SKILL.md": 14f4bd25b40f960a3ad63a62fea941ceae0522c63a55edd7494839c4dcfa3044
+  ".cursor/agents/abogado-del-diablo.md": 85118211c610f04579c1f8278e6e96191fbad340e8e884197a7d1062f5eae8cd
+  ".cursor/agents/antislop.md": 7f311ffbe2fe8f960804ae241cda3d68d29ec5756f94e48dc73ea513a4b34d0d
+  ".cursor/agents/auditor.md": 8fef3818162621d13718c1faf906ee81765e048e4586b35946d24a461cd540fc
+  ".cursor/agents/paranoico.md": 54f2e83f7a5bce76bb1f25e78bfd5f3beb1f9f11dce6dba9f145bf6051d17f41
+  ".cursor/agents/senior-dev.md": 471a6c1a0866c1fbe9a353a46ea6400645a05d3d61a80979a0122250afc95cba
+  ".cursor/agents/verificador-docs.md": 5acc80304d245bc936e58885e84dbf18f7f1dceb263c08d7f73ffd10adcfd69e
+  ".github/SECURITY.md": 1fec9f17b15be2002404aa2faf8f822c1cccc9b67782bf627f93b8d22224d1f4
+  ".github/pull_request_template.md": 3955d61f898f6fb498c32c9c2d5a4e03a07c0d225a97b7423d39c9bad0b4b001
+  ".github/ISSUE_TEMPLATE/idea.yml": de6a6fae8bf81903a1a8815f90d454a6374629ee5559163685760f4b417ed249
+  ".github/ISSUE_TEMPLATE/tarea-agent-ready.yml": cccb364cb64b945558f58a2b1e60b6ef34e64ac43bc756b7dc61e9446264587e
+plantilla_de_stack:
+  ".cursor/environment.json": de2789a759ae9736fdfa5b22201258a84b7b526750f3a647f8392ae8cc744829
+  ".github/dependabot.yml": faa58a25a1d34aa6902399cdb7ca712a77fa31ad779b72a3bf15f61e3da4270d
+  ".github/workflows/ci.yml": 1c4402e47144b7644ce235b4eb734e7d944f626a9b5887375d9fbd445f62366f
+  ".github/workflows/seguridad.yml": 1210b94181c93b2961637a12888a390d809ea7c3ca49d1ec6c9e7e8e1a36d2e6

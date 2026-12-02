@@ -1,0 +1,11 @@
+---
+description: Las pruebas comparan cifras esperadas y cubren la lista de nueve cuando aplique.
+globs: tests/**
+alwaysApply: false
+---
+
+Una prueba que solo comprueba que el proceso arranca no basta. Compara la cifra esperada.
+
+Cuando el cambio toque comportamiento, demuestra con una prueba cada punto que aplique de la lista de nueve en `.cursor/skills/trabajar/SKILL.md`: dos veces, falla a la mitad, «ok» de verdad, vacío, no pierde lo que traía, valores, córrelas tú, quién más lo usa, lo que ve el usuario.
+
+En este repositorio la tolerancia de los casos de libro es la que ya fija `tests/test_casos_libro.py`. No la aflojes para que una prueba pase.

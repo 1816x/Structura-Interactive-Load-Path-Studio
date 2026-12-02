@@ -81,3 +81,29 @@ El marco ya se resolvía si todas las barras traían `I`. Faltaba el tirante art
 **No funcionó:** buscar un arreglo en el YAML. La misma definición corrió en `a3b8324` y volvió a correr en el merge. La doc de Actions documenta demora y descarte para `schedule` bajo carga alta, no para `push`. No hay una página que explique este hueco del `opened`. Un primer corte declaraba singular la viga biempotrada cuando el único grado libre era el giro del apoyo del tirante.
 
 **Sigue:** liberar el axil o el cortante. Santiago puede mirar Settings → Actions → Policies por si una regla de eventos o de actores esconde `pull_request`; si bloquea, el run existiría y fallaría con mensaje, y el del PR #6 no existe.
+
+---
+
+## 2 de diciembre de 2026
+
+Pruebas y Seguridad solo arrancaban con un `pull_request` o con un `push` a `main`. No había forma de lanzarlas a mano cuando ese evento no creaba el run.
+
+**Hice:** `workflow_dispatch` en `.github/workflows/ci.yml` y `.github/workflows/seguridad.yml`. El sello `estado_escrito_contra` apunta a `bec7793519db0538025142dd75dab197232e4ca1`.
+
+**Comprobé:** `.venv/bin/python -m pytest -q` terminó `58 passed`. La documentación de `workflow_dispatch` dice que el evento solo dispara el workflow si el fichero está en la rama por defecto, y que el botón «Run workflow» aparece en esa condición. Este pull request no puede pulsarlo: la clave todavía no está en `main`.
+
+**Descubrí:** GitHub Status tiene abierto el incidente `121bhnw0ptrb`, «Incident with Webhooks and Actions», desde las 16:26 UTC del 2 de diciembre de 2026, impacto critical. A las 19:08 UTC seguía en `investigating`. El aviso de las 17:02 UTC dice que algunos workflow runs pueden retrasarse o no arrancar. El de las 18:48 UTC dice que la entrega de webhooks se recuperó y que Actions sigue en recuperación, con el procesamiento de baja prioridad en pausa, así que algunos runs pueden ir tarde. El de las 19:08 UTC dice que los webhooks operan con normalidad. El de las 19:12 UTC pasa el incidente a `monitoring`: la degradación de Actions, Issues y Pull Requests quedó mitigada. Fuente: `https://www.githubstatus.com/incidents/121bhnw0ptrb`.
+
+El PR #6 se abrió a las 17:10:16Z, cabeza `52b80b0`, autor 1816x, el mismo repositorio, sin borrador. No tiene workflow run ni check suite de `github-actions`. Las suites de vercel, claude, supabase y cursor en ese SHA se crearon a las 18:10:13Z, en `queued` y con cero checks. El merge `5278e36` es de las 17:20:22Z. Sus runs `46933996135` (Pruebas) y `46933996131` (Seguridad) son `push`, creados a las 17:37:11Z, 16 min 49 s después. Los jobs pasan a `started_at` 17:37:15Z. El retraso está antes de que exista el run, no en la cola del runner.
+
+El PR #7 se abrió a las 18:47:13Z, cabeza `75bf06c`. Los runs `46947206155` (Pruebas) y `46947206317` (Seguridad) son `pull_request`, creados a las 19:05:26Z, 18 min 13 s después de abrir el PR. Los jobs arrancan a las 19:05:30Z. El PR ya se había fusionado a las 19:02:48Z (`bec7793`). A las 19:11 UTC ese merge tenía suites de otras apps desde las 19:02:50Z y ninguna de `github-actions`.
+
+El PR #3, abierto a las 00:37:01Z, creó runs de `pull_request` a las 00:37:05Z. Los de Dependabot, a las 00:41:46Z y 00:42:12Z. Eso es anterior al incidente. El YAML no tiene filtro `paths`. Los mensajes no llevan `[skip ci]`. `pull_request` por defecto escucha `opened`, `synchronize` y `reopened`; el merge no es ese evento, es el `push` a `main`. Santiago confirmó que el repositorio no tiene policies de Actions. `GET /repos/1816x/Structura-Interactive-Load-Path-Studio/actions/permissions` respondió 403 a este token, así que la pantalla no se releyó desde aquí. No hay un run en `action_required`.
+
+`GET /actions/runs?head_sha=75bf06cf83e4a72afb9e9704ec61235790bf924c` devolvió `total_count` 0 a las 19:11 UTC. `GET /actions/runs/46947206155` sí devuelve ese SHA y `event: pull_request`. El filtro por `head_sha` no sirve para afirmar que un commit no corrió. `gh run list` sí lista esos dos runs.
+
+La doc de Actions reserva esa demora y ese descarte al evento `schedule`, bajo carga alta. No los escribe para `push` ni para `pull_request`.
+
+**No funcionó:** tratar el hueco como un filtro del YAML. La misma definición corrió en segundos antes de las 16:26 UTC y, durante el incidente, o llegó tarde o no llegó.
+
+**Sigue:** anotar en el pull request si este mismo cambio crea runs de `pull_request` y con qué retraso. Liberar el axil o el cortante.

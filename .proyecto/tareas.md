@@ -1,5 +1,5 @@
 ---
-estado_escrito_contra: 5278e3653295afd8264c9b9216ab9d5e3d4001f8
+estado_escrito_contra: bec7793519db0538025142dd75dab197232e4ca1
 ---
 
 # Tareas
@@ -37,3 +37,13 @@ Una barra sin `I` dentro de un marco es de armadura: solo axil, articulada en lo
 La tarea pasa de 5 ficheros. El modelo, el ensamblaje del marco, las pruebas y los apuntes que describen la regla son un solo incremento: sin la validación el solver no acepta el caso, y sin el solver la validación dejaría un `I` nulo en la rigidez. Los ficheros de `.proyecto/` van en el mismo commit, como pide el método.
 
 Comprobación del 2 de diciembre de 2026: `.venv/bin/python -m pytest -q` terminó `58 passed`.
+
+## CI
+
+| # | | Tarea | Se comprueba con | Necesita |
+|---|---|-------|------------------|----------|
+| 4 | ✅ | Disparo manual de Pruebas y Seguridad | `.venv/bin/python -m pytest -q` | — |
+
+`workflow_dispatch` en `.github/workflows/ci.yml` y `.github/workflows/seguridad.yml`. El botón de GitHub aparece cuando el fichero está en `main`. Los disparos `pull_request` y `push` a `main` siguen.
+
+Comprobación del 2 de diciembre de 2026: `.venv/bin/python -m pytest -q` terminó `58 passed`. Pytest no pulsa el botón: la clave no está en `main` y el evento, según la doc, no dispara hasta entonces.

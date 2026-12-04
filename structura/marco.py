@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from structura.errores import EstructuraInestable
-from structura.modelo import Modelo
+from structura.modelo import Modelo, cargas_por_barra
 from structura.rigidez import Esfuerzo, Resultado, _RELACION_SINGULAR
 
 
@@ -23,6 +23,8 @@ class _Pieza:
     qy: float
     libera_i: bool
     libera_j: bool
+    libera_axil_i: bool
+    libera_axil_j: bool
 
 
 def resolver_marco(modelo: Modelo) -> Resultado:
@@ -31,7 +33,7 @@ def resolver_marco(modelo: Modelo) -> Resultado:
     rigidez = np.zeros((grados, grados))
     fuerzas = np.zeros(grados)
     piezas: list[_Pieza] = []
-    repartidas = _repartidas(modelo)
+    repartidas = cargas_por_barra(modelo)
 
     for barra in modelo.barras:
         i = indice[barra.i]
@@ -56,6 +58,8 @@ def resolver_marco(modelo: Modelo) -> Resultado:
             qy=qy,
             libera_i=barra.libera_giro_i,
             libera_j=barra.libera_giro_j,
+            libera_axil_i=barra.libera_axil_i,
+            libera_axil_j=barra.libera_axil_j,
         )
         local, empotramiento = _local(pieza)
         conectados, condensada, empotramiento_conectado = _condensar(local, empotramiento, _liberados(pieza))
@@ -136,14 +140,6 @@ def resolver_marco(modelo: Modelo) -> Resultado:
     )
 
 
-def _repartidas(modelo: Modelo) -> dict[str, tuple[float, float]]:
-    totales = {barra.id: [0.0, 0.0] for barra in modelo.barras}
-    for carga in modelo.repartidas:
-        totales[carga.barra][0] += carga.qx
-        totales[carga.barra][1] += carga.qy
-    return {barra: (par[0], par[1]) for barra, par in totales.items()}
-
-
 def _liberados(pieza: _Pieza) -> tuple[int, ...]:
     indices = []
     if pieza.libera_i:
@@ -155,7 +151,13 @@ def _liberados(pieza: _Pieza) -> tuple[int, ...]:
 
 def _local(pieza: _Pieza) -> tuple[np.ndarray, np.ndarray]:
     longitud = pieza.longitud
+    carga_axil = -pieza.qx * longitud
+    carga_i = carga_j = carga_axil / 2
     axial = pieza.rigidez_axial
+    if pieza.libera_axil_i or pieza.libera_axil_j:
+        axial = 0.0
+        carga_i = 0.0 if pieza.libera_axil_i else carga_axil
+        carga_j = 0.0 if pieza.libera_axil_j else carga_axil
     flexion = pieza.rigidez_flexion
     rigidez = np.zeros((6, 6))
     rigidez[0, 0] = rigidez[3, 3] = axial
@@ -170,10 +172,10 @@ def _local(pieza: _Pieza) -> tuple[np.ndarray, np.ndarray]:
     rigidez[2, 5] = rigidez[5, 2] = 2 * flexion / longitud
     empotramiento = np.array(
         [
-            -pieza.qx * longitud / 2,
+            carga_i,
             -pieza.qy * longitud / 2,
             -pieza.qy * longitud**2 / 12,
-            -pieza.qx * longitud / 2,
+            carga_j,
             -pieza.qy * longitud / 2,
             pieza.qy * longitud**2 / 12,
         ]

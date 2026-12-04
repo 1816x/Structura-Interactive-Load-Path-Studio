@@ -39,3 +39,7 @@
 **Descartamos:** seguir exigiendo `I` en todas las barras, y borrar también la traslación de diagonal nula como si fuera ese giro.
 
 **Lo reabriríamos si:** hace falta liberar el axil o el cortante. Sigue fuera.
+
+## 3 de diciembre de 2026 — Liberación de axil en una barra de marco
+
+La lista `axial_releases` permite elegir el extremo con axil nulo aunque ese mismo extremo transmita cortante y momento. La barra de Euler-Bernoulli desacopla axil y flexión en sus ejes locales. Al liberar un extremo se anula la rigidez axial entre los nudos y el otro extremo equilibra la carga axial repartida. Con ambos extremos libres, la carga axial repartida debe sumar cero.

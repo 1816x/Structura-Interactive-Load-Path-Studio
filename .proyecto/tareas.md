@@ -1,5 +1,5 @@
 ---
-estado_escrito_contra: 5278e3653295afd8264c9b9216ab9d5e3d4001f8
+estado_escrito_contra: bec7793519db0538025142dd75dab197232e4ca1
 ---
 
 # Tareas
@@ -37,3 +37,9 @@ Una barra sin `I` dentro de un marco es de armadura: solo axil, articulada en lo
 La tarea pasa de 5 ficheros. El modelo, el ensamblaje del marco, las pruebas y los apuntes que describen la regla son un solo incremento: sin la validación el solver no acepta el caso, y sin el solver la validación dejaría un `I` nulo en la rigidez. Los ficheros de `.proyecto/` van en el mismo commit, como pide el método.
 
 Comprobación del 2 de diciembre de 2026: `.venv/bin/python -m pytest -q` terminó `58 passed`.
+
+| # | | Tarea | Se comprueba con | Necesita |
+|---|---|-------|------------------|----------|
+| 4 | ✅ | Liberar el axil en uno o ambos extremos de una barra de marco | `.venv/bin/python -m pytest -q` | 3 |
+
+El 3 de diciembre de 2026 pasaron las 74 pruebas. Con 1200 N en el nudo entre tramos, AB con axil liberado da 0 N y BC trabaja a compresión con −1200 N. Liberar también BC deja singular la traslación del nudo.

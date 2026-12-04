@@ -1,5 +1,6 @@
 import json
 import math
+from dataclasses import astuple
 from pathlib import Path
 
 import numpy as np
@@ -480,7 +481,7 @@ def test_una_liberacion_mal_escrita_no_devuelve_resultado():
         "bars": [{"id": "AB", "i": "A", "j": "B", "E": E, "A": 0.01, "I": 1e-5, "releases": ["x"]}],
         "supports": [{"node": "A", "type": "empotrado"}],
     }
-    with pytest.raises(ErrorDeModelo, match="Solo se libera el giro"):
+    with pytest.raises(ErrorDeModelo, match="releases.*'i' o 'j'"):
         cargar_modelo(datos)
 
 
@@ -876,3 +877,128 @@ def test_cli_del_voladizo_con_tirante(tmp_path, capsys):
     assert capturado.err == ""
     assert f"{flecha:.6e}" in capturado.out
     assert "0.000000e+00" in capturado.out
+
+
+def _dos_tramos():
+    return {
+        "nodes": [{"id": "A", "x": 0, "y": 0}, {"id": "B", "x": 2, "y": 0}, {"id": "C", "x": 5, "y": 0}],
+        "bars": [
+            {"id": "AB", "i": "A", "j": "B", "E": E, "A": 0.01, "I": 1e-5},
+            {"id": "BC", "i": "B", "j": "C", "E": E, "A": 0.01, "I": 1e-5},
+        ],
+        "supports": [{"node": "A", "type": "empotrado"}, {"node": "C", "type": "empotrado"}],
+        "loads": [{"node": "B", "fx": 1200}],
+    }
+
+
+@pytest.mark.parametrize("extremos", [["i"], ["j"], ["i", "j"]])
+def test_axil_liberado_desvia_la_carga_al_otro_tramo(extremos):
+    datos = _dos_tramos()
+    datos["bars"][0]["axial_releases"] = extremos
+    modelo = cargar_modelo(datos)
+    resultado = resolver(modelo)
+    assert resolver(modelo) == resultado
+    assert resultado.desplazamientos["B"][0] == pytest.approx(1200 * 3 / (E * 0.01), rel=RTOL)
+    ab, bc = resultado.esfuerzos["AB"], resultado.esfuerzos["BC"]
+    assert (ab.n_i, ab.n_j) == pytest.approx((0, 0), abs=ATOL)
+    assert (bc.n_i, bc.n_j) == pytest.approx((-1200, -1200), rel=RTOL)
+    _eq(modelo, resultado)
+
+
+@pytest.mark.parametrize("con_carga", [True, False])
+def test_cli_sin_camino_axial_es_singular(tmp_path, capsys, con_carga):
+    datos = _dos_tramos()
+    for barra in datos["bars"]:
+        barra["axial_releases"] = ["i"]
+    if not con_carga:
+        del datos["loads"]
+    ruta = tmp_path / "singular.json"
+    ruta.write_text(json.dumps(datos), encoding="utf-8")
+    assert main(["solve", str(ruta)]) == 1
+    salida = capsys.readouterr()
+    assert "singular" in salida.err
+    assert salida.out == ""
+
+
+def test_cli_sin_carga_con_axil_liberado_da_tablas_en_cero(tmp_path, capsys):
+    datos = _dos_tramos()
+    del datos["loads"]
+    datos["bars"][0]["axial_releases"] = ["i", "j"]
+    ruta = tmp_path / "sin-carga.json"
+    ruta.write_text(json.dumps(datos), encoding="utf-8")
+    assert main(["solve", str(ruta)]) == 0
+    salida = capsys.readouterr()
+    assert salida.err == ""
+    filas = [linea.split() for linea in salida.out.splitlines() if linea.split()]
+    valores = [fila for fila in filas if fila[0] in {"A", "B", "C", "AB", "BC"}]
+    assert [fila[0] for fila in valores] == ["A", "B", "C", "A", "C", "AB", "BC"]
+    for fila in valores:
+        assert fila[1:] == ["0.000000e+00"] * (6 if fila[0] in {"AB", "BC"} else 3)
+
+
+@pytest.mark.parametrize("giros", [[], ["j"]])
+def test_liberar_el_axil_conserva_la_flexion(giros):
+    datos = _dos_tramos()
+    datos["bars"][0]["releases"] = giros
+    datos["loads"] = [{"node": "B", "fy": -900}]
+    datos["distributed_loads"] = [{"bar": "AB", "qy": -300}]
+    referencia = resolver(cargar_modelo(datos))
+    datos["bars"][0]["axial_releases"] = ["i"]
+    modelo = cargar_modelo(datos)
+    resultado = resolver(modelo)
+    for nodo, movimiento in referencia.desplazamientos.items():
+        assert resultado.desplazamientos[nodo] == pytest.approx(movimiento, rel=RTOL, abs=ATOL)
+    for nodo, reaccion in referencia.reacciones.items():
+        assert resultado.reacciones[nodo] == pytest.approx(reaccion, rel=RTOL, abs=ATOL)
+    for barra, esfuerzo in referencia.esfuerzos.items():
+        assert astuple(resultado.esfuerzos[barra]) == pytest.approx(astuple(esfuerzo), rel=RTOL, abs=ATOL)
+    _eq(modelo, resultado)
+
+
+@pytest.mark.parametrize(("extremo", "ni", "nj"), [("i", 0, -500), ("j", 500, 0)])
+def test_qx_en_barra_inclinada_carga_el_extremo_conectado(extremo, ni, nj, tmp_path, capsys):
+    datos = {
+        "nodes": [{"id": "A", "x": 0, "y": 0}, {"id": "B", "x": 3, "y": 4}],
+        "bars": [{"id": "AB", "i": "A", "j": "B", "E": E, "A": 0.01, "I": 1e-5, "axial_releases": [extremo]}],
+        "supports": [{"node": "A", "type": "empotrado"}, {"node": "B", "type": "empotrado"}],
+        "distributed_loads": [{"bar": "AB", "qx": 100}],
+    }
+    modelo = cargar_modelo(datos)
+    resultado = resolver(modelo)
+    _eq(modelo, resultado)
+    ruta = tmp_path / "inclinada.json"
+    ruta.write_text(json.dumps(datos), encoding="utf-8")
+    assert main(["solve", str(ruta)]) == 0
+    fila = capsys.readouterr().out.splitlines()[-1].split()
+    assert fila[0] == "AB"
+    assert [float(celda) for celda in fila[1:]] == pytest.approx([ni, 0, 0, nj, 0, 0], rel=RTOL, abs=ATOL)
+
+
+def test_axil_libre_en_ambos_extremos_necesita_qx_total_nula():
+    datos = _dos_tramos()
+    datos["bars"][0]["axial_releases"] = ["i", "j"]
+    datos["distributed_loads"] = [{"bar": "AB", "qx": 100}]
+    with pytest.raises(ErrorDeModelo, match="AB.*equilibrar qx"):
+        cargar_modelo(datos)
+    datos["distributed_loads"].append({"bar": "AB", "qx": -100})
+    modelo = cargar_modelo(datos)
+    _eq(modelo, resolver(modelo))
+
+
+@pytest.mark.parametrize("armadura", [True, False])
+def test_barra_sin_inercia_rechaza_liberar_el_axil_al_cargar(armadura):
+    datos = _dos_tramos()
+    del datos["bars"][0]["I"]
+    if armadura:
+        del datos["bars"][1]["I"]
+    datos["bars"][0]["axial_releases"] = ["j"]
+    with pytest.raises(ErrorDeModelo, match="AB.*necesita inercia I para liberar el axil"):
+        cargar_modelo(datos)
+
+
+@pytest.mark.parametrize("valor", ["i", ["i", "i"], ["v"]])
+def test_axial_releases_exige_una_lista_de_extremos_distintos(valor):
+    datos = _dos_tramos()
+    datos["bars"][0]["axial_releases"] = valor
+    with pytest.raises(ErrorDeModelo, match="axial_releases"):
+        cargar_modelo(datos)

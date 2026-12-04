@@ -97,10 +97,12 @@ Las claves están en inglés. Las unidades las elige quien escribe el archivo: t
 | Clave | Qué es |
 |---|---|
 | `nodes` | `id`, `x`, `y`. El id puede ser texto o entero. |
-| `bars` | `i`, `j`, `E`, `A`. `id` es opcional; si falta, se usa `i-j`. `E` y `A` tienen que ser mayores que cero. `I`, si está, es la inercia y tiene que ser mayor que cero. Con una sola `I`, el modelo es un marco; una barra que no la trae es articulada y solo aporta axil. `releases` es opcional y solo vale en una barra con `I`: una lista con `i`, `j` o los dos. Corta el giro de ese extremo. |
+| `bars` | `i`, `j`, `E`, `A`. `id` es opcional; si falta, se usa `i-j`. `E` y `A` tienen que ser mayores que cero. `I`, si está, es la inercia y tiene que ser mayor que cero. Con una sola `I`, el modelo es un marco; una barra que no la trae es articulada y solo aporta axil. `releases` es opcional y solo vale en una barra con `I`: una lista con `i`, `j` o los dos. Corta el giro de ese extremo. La lista opcional `axial_releases` libera el axil en los extremos indicados de una barra con `I`. |
 | `supports` | Un apoyo por nodo. |
 | `loads` | `fx`, `fy` y, en un marco, `mz`. Si falta la lista, no hay cargas nodales. Varias cargas en el mismo nodo se suman. |
 | `distributed_loads` | Solo en un marco. `bar`, `qx`, `qy`: fuerza por unidad de longitud en ejes locales de la barra. En una barra sin `I` solo cabe `qx`. Si falta la lista, no hay carga repartida. |
+
+Con `"axial_releases": ["j"]`, la tabla muestra `Nj = 0`. Se puede indicar `["i"]` o `["i", "j"]` y combinar la lista con `releases` para liberar también un giro. Si queda un extremo conectado, este equilibra la resultante `qx·L`, donde `L` es la longitud de la barra. Con ambos extremos libres en axil, la suma de las `qx` de esa barra debe ser cero para que haya equilibrio.
 
 Apoyos:
 

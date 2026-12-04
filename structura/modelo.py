@@ -25,6 +25,8 @@ class Barra:
     I: float | None = None
     libera_giro_i: bool = False
     libera_giro_j: bool = False
+    libera_axil_i: bool = False
+    libera_axil_j: bool = False
 
 
 @dataclass(frozen=True)
@@ -135,6 +137,10 @@ def validar(modelo: Modelo) -> None:
             )
     marco = es_marco(modelo)
     for barra in modelo.barras:
+        if barra.I is None and (barra.libera_axil_i or barra.libera_axil_j):
+            raise ErrorDeModelo(
+                f"La barra {barra.id} necesita inercia I para liberar el axil. Quita axial_releases o añade I."
+            )
         if not (barra.libera_giro_i or barra.libera_giro_j):
             continue
         if not marco:
@@ -171,7 +177,6 @@ def validar(modelo: Modelo) -> None:
                 "Añade I a una barra si el modelo es un marco."
             )
     por_id = {barra.id: barra for barra in modelo.barras}
-    transversal = {barra.id: 0.0 for barra in modelo.barras}
     for repartida in modelo.repartidas:
         if repartida.barra not in por_id:
             raise ErrorDeModelo(f"La carga repartida cita la barra {repartida.barra}, que no existe.")
@@ -180,14 +185,30 @@ def validar(modelo: Modelo) -> None:
                 f"La carga repartida de la barra {repartida.barra} no cabe en una armadura. "
                 "Añade I a una barra si el modelo es un marco."
             )
-        transversal[repartida.barra] += repartida.qy
-    if marco:
-        sin_flexion = [barra.id for barra in modelo.barras if barra.I is None and transversal[barra.id] != 0.0]
-        if sin_flexion:
+    if not modelo.repartidas:
+        return
+    totales = cargas_por_barra(modelo)
+    sin_flexion = [barra.id for barra in modelo.barras if barra.I is None and totales[barra.id][1] != 0.0]
+    if sin_flexion:
+        raise ErrorDeModelo(
+            "Una barra sin inercia no resiste carga transversal qy. "
+            f"Llega en: {', '.join(sin_flexion)}. Pásala a los nudos o dale inercia."
+        )
+    for id_barra, (qx, _) in totales.items():
+        barra = por_id[id_barra]
+        if barra.libera_axil_i and barra.libera_axil_j and qx != 0.0:
             raise ErrorDeModelo(
-                "Una barra sin inercia no resiste carga transversal qy. "
-                f"Llega en: {', '.join(sin_flexion)}. Pásala a los nudos o dale inercia."
+                f"La barra {id_barra} tiene el axil libre en ambos extremos y no puede equilibrar qx. "
+                "Conecta el axil en un extremo o revisa la carga."
             )
+
+
+def cargas_por_barra(modelo: Modelo) -> dict[str, tuple[float, float]]:
+    totales = {barra.id: [0.0, 0.0] for barra in modelo.barras}
+    for carga in modelo.repartidas:
+        totales[carga.barra][0] += carga.qx
+        totales[carga.barra][1] += carga.qy
+    return {barra: (par[0], par[1]) for barra, par in totales.items()}
 
 
 def _lista(datos: dict, clave: str, obligatoria: bool = True) -> list:
@@ -228,7 +249,8 @@ def _barra(item: object, posicion: int) -> Barra:
     inercia = datos.get("I", None)
     if inercia is not None:
         inercia = _numero(inercia, f"la inercia I de la barra número {posicion}")
-    libera_i, libera_j = _liberaciones(datos.get("releases", []), posicion)
+    libera_i, libera_j = _liberaciones(datos, "releases", posicion)
+    axil_i, axil_j = _liberaciones(datos, "axial_releases", posicion)
     return Barra(
         id=identificador,
         i=inicio,
@@ -238,6 +260,8 @@ def _barra(item: object, posicion: int) -> Barra:
         I=inercia,
         libera_giro_i=libera_i,
         libera_giro_j=libera_j,
+        libera_axil_i=axil_i,
+        libera_axil_j=axil_j,
     )
 
 
@@ -267,34 +291,22 @@ def _repartida(item: object, posicion: int) -> CargaRepartida:
     )
 
 
-def _liberaciones(valor: object, posicion: int) -> tuple[bool, bool]:
+def _liberaciones(datos: dict, clave: str, posicion: int) -> tuple[bool, bool]:
+    valor = datos.get(clave)
     if valor is None:
         return False, False
+    contexto = f"{clave} de la barra número {posicion}"
     if not isinstance(valor, list):
-        raise ErrorDeModelo(
-            f"releases de la barra número {posicion} tiene que ser una lista de extremos ('i', 'j')."
-        )
-    libera_i = False
-    libera_j = False
+        raise ErrorDeModelo(f"{contexto} tiene que ser una lista de extremos ('i', 'j').")
+    extremos = set()
     for extremo in valor:
-        if not isinstance(extremo, str):
-            raise ErrorDeModelo(
-                f"La liberación de la barra número {posicion} tiene que ser 'i' o 'j', y llegó {extremo!r}."
-            )
-        nombre = extremo.strip().lower()
-        if nombre == "i":
-            if libera_i:
-                raise ErrorDeModelo(f"La barra número {posicion} repite la liberación del extremo i.")
-            libera_i = True
-        elif nombre == "j":
-            if libera_j:
-                raise ErrorDeModelo(f"La barra número {posicion} repite la liberación del extremo j.")
-            libera_j = True
-        else:
-            raise ErrorDeModelo(
-                f"La barra número {posicion} libera {extremo!r}. Solo se libera el giro, con 'i' o 'j'."
-            )
-    return libera_i, libera_j
+        nombre = extremo.strip().lower() if isinstance(extremo, str) else None
+        if nombre not in ("i", "j"):
+            raise ErrorDeModelo(f"{contexto} contiene {extremo!r}. Usa 'i' o 'j'.")
+        if nombre in extremos:
+            raise ErrorDeModelo(f"{contexto} repite la liberación del extremo {nombre}.")
+        extremos.add(nombre)
+    return "i" in extremos, "j" in extremos
 
 
 def _retenciones(tipo: object, direccion: object, posicion: int) -> tuple[bool, bool, bool]:

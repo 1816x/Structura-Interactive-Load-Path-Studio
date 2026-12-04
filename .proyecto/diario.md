@@ -81,3 +81,23 @@ El marco ya se resolvía si todas las barras traían `I`. Faltaba el tirante art
 **No funcionó:** buscar un arreglo en el YAML. La misma definición corrió en `a3b8324` y volvió a correr en el merge. La doc de Actions documenta demora y descarte para `schedule` bajo carga alta, no para `push`. No hay una página que explique este hueco del `opened`. Un primer corte declaraba singular la viga biempotrada cuando el único grado libre era el giro del apoyo del tirante.
 
 **Sigue:** liberar el axil o el cortante. Santiago puede mirar Settings → Actions → Policies por si una regla de eventos o de actores esconde `pull_request`; si bloquea, el run existiría y fallaría con mensaje, y el del PR #6 no existe.
+
+---
+
+## 3 de diciembre de 2026 — Reconstrucción hasta `bec7793`
+
+El sello anterior era `5278e36`. La última entrada recoge las barras articuladas de `75bf06c`. El PR #7 las incorporó a `main` en `bec7793`. Ambos commits tienen el mismo árbol.
+
+---
+
+## 3 de diciembre de 2026 — Liberación de axil
+
+**Hice.** Añadí `axial_releases` a las barras con `I`. La tabla de `structura solve` da N = 0 en cada extremo indicado.
+
+**Comprobé.** `.venv/bin/python -m pytest -q` terminó con 74 pruebas aprobadas. Al liberar AB, BC toma los 1200 N de compresión. Al liberar ambos tramos, la CLI sale con código 1 y la salida estándar queda vacía, incluso sin carga. Los ocho JSON de `ejemplos/` dieron la misma salida estándar, salida de error y código que en `bec7793`.
+
+**Descubrí.** En la barra inclinada de 5 m con `qx` de 100 N/m, liberar i deja Nj en −500 N. Liberar j deja Ni en 500 N. Con ambos libres, la barra necesita una resultante axial repartida nula para estar en equilibrio.
+
+**No funcionó.** En la primera corrida de la base, la prueba de la guardia falló al clonar el repositorio local. Git detectó que un enlace duro del paquete de objetos difería de su origen. Reempaqueté los objetos locales y pasaron las 58 pruebas de la base.
+
+**Sigue.** La liberación de cortante queda para la tarea siguiente.

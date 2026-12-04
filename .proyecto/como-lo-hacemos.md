@@ -55,7 +55,7 @@ Grados de libertad `ux`, `uy`, `rz` por nodo. El giro es antihorario positivo. L
 
 La tabla escribe nudos y extremos. Una sola barra entre dos apoyos no enseña la flecha 5wL⁴/384EI ni el momento wL²/8. Están en el vano. Para verlos hace falta un nudo en el centro, como en `ejemplos/viga-simple.json`.
 
-`fijo` retiene `ux` y `uy` y deja el giro libre, igual que en la armadura. `empotrado` retiene los tres. `rodillo_x` y `rodillo_y` no retienen el giro. `releases` admite `i`, `j` o los dos: corta el giro de ese extremo y lo condensa antes de ensamblar. No se libera otro desplazamiento.
+`fijo` retiene `ux` y `uy` y deja el giro libre, igual que en la armadura. `empotrado` retiene los tres. `rodillo_x` y `rodillo_y` no retienen el giro. `releases` admite `i`, `j` o los dos: corta el giro de ese extremo y lo condensa antes de ensamblar. La lista `axial_releases` acepta los mismos extremos en barras con `I`. Al liberar uno, la rigidez axial local queda en cero. El extremo conectado equilibra la resultante `qx·L`. Con ambos libres, la suma de las `qx` de la barra debe ser cero. La flexión se calcula con las liberaciones de giro de `releases`.
 
 Inestable, en el marco, en este orden:
 

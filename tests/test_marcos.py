@@ -1002,3 +1002,100 @@ def test_axial_releases_exige_una_lista_de_extremos_distintos(valor):
     datos["bars"][0]["axial_releases"] = valor
     with pytest.raises(ErrorDeModelo, match="axial_releases"):
         cargar_modelo(datos)
+
+
+@pytest.mark.parametrize(("extremo", "vi", "mi", "vj", "mj"), [
+    ("i", 0, -500, 600, -1000),
+    ("j", 600, 1000, 0, 500),
+])
+def test_cortante_local_en_barra_inclinada(extremo, vi, mi, vj, mj):
+    datos = {
+        "nodes": [{"id": "A", "x": 0, "y": 0}, {"id": "B", "x": 3, "y": 4}],
+        "bars": [{"id": "AB", "i": "A", "j": "B", "E": E, "A": 0.01, "I": 1e-5,
+                  "shear_releases": [extremo], "axial_releases": ["i"]}],
+        "supports": [{"node": "A", "type": "empotrado"}, {"node": "B", "type": "empotrado"}],
+        "distributed_loads": [{"bar": "AB", "qx": 100, "qy": -120}],
+    }
+    modelo = cargar_modelo(datos)
+    resultado = resolver(modelo)
+    assert resultado == resolver(modelo)
+    assert astuple(resultado.esfuerzos["AB"]) == pytest.approx((0, vi, mi, -500, vj, mj), rel=RTOL, abs=ATOL)
+    _eq(modelo, resultado)
+
+
+@pytest.mark.parametrize("extremos", [["i"], ["j"], ["i", "j"]])
+def test_sin_cortante_se_transmite_el_par_entre_giros(extremos):
+    datos = _dos_tramos()
+    datos["bars"][0]["shear_releases"] = extremos
+    datos["loads"] = [{"node": "B", "fy": -900}]
+    modelo = cargar_modelo(datos)
+    resultado = resolver(modelo)
+    ab, bc = resultado.esfuerzos["AB"], resultado.esfuerzos["BC"]
+    assert (ab.v_i, ab.v_j) == pytest.approx((0, 0), abs=ATOL)
+    assert bc.v_j == pytest.approx(900, rel=RTOL)
+    giro = 900 * 3 / 2 / (E * 1e-5 * (1 / 2 + 1 / 3))
+    assert resultado.desplazamientos["B"][2] == pytest.approx(giro, rel=RTOL)
+    momento = E * 1e-5 * giro / 2
+    assert (ab.m_i, ab.m_j) == pytest.approx((-momento, momento), rel=RTOL)
+    _eq(modelo, resultado)
+
+
+@pytest.mark.parametrize("giro", ["i", "j"])
+@pytest.mark.parametrize(("extremo", "vi", "vj"), [("i", 0, 600), ("j", 600, 0)])
+def test_cortante_y_giro_liberados(giro, extremo, vi, vj):
+    datos = _dos_tramos()
+    datos["bars"][0].update(shear_releases=[extremo], releases=[giro])
+    datos["distributed_loads"] = [{"bar": "AB", "qy": -300}]
+    modelo = cargar_modelo(datos)
+    resultado = resolver(modelo)
+    ab = resultado.esfuerzos["AB"]
+    momento = vi - vj
+    momentos = (0, momento) if giro == "i" else (momento, 0)
+    assert (ab.v_i, ab.v_j, ab.m_i, ab.m_j) == pytest.approx((vi, vj, *momentos), abs=ATOL)
+    _eq(modelo, resultado)
+
+
+def test_cortante_libre_en_ambos_extremos_necesita_qy_total_nula():
+    datos = _dos_tramos()
+    datos["bars"][0]["shear_releases"] = ["i", "j"]
+    datos["distributed_loads"] = [{"bar": "AB", "qy": 100}]
+    with pytest.raises(ErrorDeModelo, match="AB.*equilibrar qy"):
+        cargar_modelo(datos)
+    datos["distributed_loads"].append({"bar": "AB", "qy": -100})
+    modelo = cargar_modelo(datos)
+    _eq(modelo, resolver(modelo))
+
+
+def test_cortante_y_dos_giros_forman_mecanismo(tmp_path, capsys):
+    datos = _dos_tramos()
+    datos["bars"][0].update(shear_releases=["i"], releases=["i", "j"])
+    ruta = tmp_path / "mecanismo.json"
+    ruta.write_text(json.dumps(datos), encoding="utf-8")
+    assert main(["solve", str(ruta)]) == 1
+    salida = capsys.readouterr()
+    assert "AB forma un mecanismo" in salida.err
+    assert salida.out == ""
+
+
+def test_nudo_sin_rigidez_transversal_es_singular_aun_sin_carga():
+    datos = _dos_tramos()
+    del datos["loads"]
+    for barra in datos["bars"]:
+        barra.update(shear_releases=["j"], releases=["i"])
+    with pytest.raises(EstructuraInestable, match="singular.*mecanismo"):
+        resolver(cargar_modelo(datos))
+
+
+def test_cortante_exige_inercia_y_extremos_validos():
+    datos = _dos_tramos()
+    barra = datos["bars"][0]
+    barra["shear_releases"] = []
+    assert resolver(cargar_modelo(datos)) == resolver(cargar_modelo(_dos_tramos()))
+    for valor in ("i", ["i", "i"], ["v"]):
+        barra["shear_releases"] = valor
+        with pytest.raises(ErrorDeModelo, match="shear_releases"):
+            cargar_modelo(datos)
+    barra["shear_releases"] = ["i"]
+    del barra["I"]
+    with pytest.raises(ErrorDeModelo, match="AB.*inercia I.*cortante"):
+        cargar_modelo(datos)

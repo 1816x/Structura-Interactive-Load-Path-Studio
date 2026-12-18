@@ -101,3 +101,23 @@ El sello anterior era `5278e36`. La última entrada recoge las barras articulada
 **No funcionó.** En la primera corrida de la base, la prueba de la guardia falló al clonar el repositorio local. Git detectó que un enlace duro del paquete de objetos difería de su origen. Reempaqueté los objetos locales y pasaron las 58 pruebas de la base.
 
 **Sigue.** La liberación de cortante queda para la tarea siguiente.
+
+---
+
+## 17 de diciembre de 2026 — Reconstrucción hasta `584fb3f`
+
+El PR #9 incorporó la liberación de axil en `6f8fc84`. El PR #8 añadió el disparo manual de los dos flujos y su guía. En `584fb3f`, Pruebas (50122887125) y Seguridad (50122892005) terminaron con éxito por `workflow_dispatch` en `main`.
+
+---
+
+## 17 de diciembre de 2026 — Liberación de cortante (#10)
+
+**Hice.** Añadí `shear_releases` para liberar el cortante local en uno o ambos extremos. Con los dos giros conectados, la barra transmite un par proporcional a la diferencia de giros, con rigidez EI/L.
+
+**Comprobé.** Pasaron las 87 pruebas. En una barra inclinada de 5 m con `qy` de −120 N/m, el extremo conectado toma 600 N. Si la barra pierde ambos giros y un cortante, la CLI identifica el mecanismo y sale con código 1 sin imprimir la tabla.
+
+**Descubrí.** Al liberar el cortante de AB, BC toma los 900 N aplicados en B. Los momentos de AB son −810 y 810 N·m.
+
+**No funcionó.** La primera referencia usaba la longitud de BC para el momento de AB. Corregí la cuenta con los 2 m de AB. En la prueba de la guardia, Git no pudo crear enlaces duros entre el repositorio y `/tmp`. Reempaquetar los objetos no lo resolvió. Con `TMPDIR=/workspace/scratch` pasaron las 74 pruebas de la base.
+
+**Sigue.** Revisión del PR por Santiago.

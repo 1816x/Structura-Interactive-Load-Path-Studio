@@ -1,5 +1,5 @@
 ---
-estado_escrito_contra: bec7793519db0538025142dd75dab197232e4ca1
+estado_escrito_contra: 584fb3ffe93d6a73f7de74935f4f408dfdeaa4a9
 ---
 
 # Tareas
@@ -43,3 +43,9 @@ Comprobación del 2 de diciembre de 2026: `.venv/bin/python -m pytest -q` termin
 | 4 | ✅ | Liberar el axil en uno o ambos extremos de una barra de marco | `.venv/bin/python -m pytest -q` | 3 |
 
 El 3 de diciembre de 2026 pasaron las 74 pruebas. Con 1200 N en el nudo entre tramos, AB con axil liberado da 0 N y BC trabaja a compresión con −1200 N. Liberar también BC deja singular la traslación del nudo.
+
+| # | | Tarea | Se comprueba con | Necesita |
+|---|---|-------|------------------|----------|
+| 5 | ✅ | Liberar el cortante local en barras de marco (#10) | `.venv/bin/python -m pytest -q` | 4 |
+
+`shear_releases` admite `["i"]`, `["j"]` o `["i", "j"]` en barras con `I`. Con ambos extremos libres, la suma de las cargas uniformes `qy` debe ser cero. Liberar ambos giros y el cortante en al menos un extremo crea un mecanismo. El 17 de diciembre de 2026 pasaron las 87 pruebas.

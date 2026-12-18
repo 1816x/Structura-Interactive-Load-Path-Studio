@@ -27,6 +27,8 @@ class Barra:
     libera_giro_j: bool = False
     libera_axil_i: bool = False
     libera_axil_j: bool = False
+    libera_cortante_i: bool = False
+    libera_cortante_j: bool = False
 
 
 @dataclass(frozen=True)
@@ -141,6 +143,10 @@ def validar(modelo: Modelo) -> None:
             raise ErrorDeModelo(
                 f"La barra {barra.id} necesita inercia I para liberar el axil. Quita axial_releases o añade I."
             )
+        if barra.I is None and (barra.libera_cortante_i or barra.libera_cortante_j):
+            raise ErrorDeModelo(
+                f"La barra {barra.id} necesita inercia I para liberar el cortante. Quita shear_releases o añade I."
+            )
         if not (barra.libera_giro_i or barra.libera_giro_j):
             continue
         if not marco:
@@ -194,8 +200,13 @@ def validar(modelo: Modelo) -> None:
             "Una barra sin inercia no resiste carga transversal qy. "
             f"Llega en: {', '.join(sin_flexion)}. Pásala a los nudos o dale inercia."
         )
-    for id_barra, (qx, _) in totales.items():
+    for id_barra, (qx, qy) in totales.items():
         barra = por_id[id_barra]
+        if barra.libera_cortante_i and barra.libera_cortante_j and qy != 0.0:
+            raise ErrorDeModelo(
+                f"La barra {id_barra} tiene el cortante libre en ambos extremos y no puede equilibrar qy. "
+                "Conecta el cortante en un extremo o revisa la carga."
+            )
         if barra.libera_axil_i and barra.libera_axil_j and qx != 0.0:
             raise ErrorDeModelo(
                 f"La barra {id_barra} tiene el axil libre en ambos extremos y no puede equilibrar qx. "
@@ -251,6 +262,7 @@ def _barra(item: object, posicion: int) -> Barra:
         inercia = _numero(inercia, f"la inercia I de la barra número {posicion}")
     libera_i, libera_j = _liberaciones(datos, "releases", posicion)
     axil_i, axil_j = _liberaciones(datos, "axial_releases", posicion)
+    cortante_i, cortante_j = _liberaciones(datos, "shear_releases", posicion)
     return Barra(
         id=identificador,
         i=inicio,
@@ -262,6 +274,8 @@ def _barra(item: object, posicion: int) -> Barra:
         libera_giro_j=libera_j,
         libera_axil_i=axil_i,
         libera_axil_j=axil_j,
+        libera_cortante_i=cortante_i,
+        libera_cortante_j=cortante_j,
     )
 
 

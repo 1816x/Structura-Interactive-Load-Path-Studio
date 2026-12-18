@@ -25,6 +25,8 @@ class _Pieza:
     libera_j: bool
     libera_axil_i: bool
     libera_axil_j: bool
+    libera_cortante_i: bool
+    libera_cortante_j: bool
 
 
 def resolver_marco(modelo: Modelo) -> Resultado:
@@ -60,6 +62,8 @@ def resolver_marco(modelo: Modelo) -> Resultado:
             libera_j=barra.libera_giro_j,
             libera_axil_i=barra.libera_axil_i,
             libera_axil_j=barra.libera_axil_j,
+            libera_cortante_i=barra.libera_cortante_i,
+            libera_cortante_j=barra.libera_cortante_j,
         )
         local, empotramiento = _local(pieza)
         conectados, condensada, empotramiento_conectado = _condensar(local, empotramiento, _liberados(pieza))
@@ -162,6 +166,20 @@ def _local(pieza: _Pieza) -> tuple[np.ndarray, np.ndarray]:
     rigidez = np.zeros((6, 6))
     rigidez[0, 0] = rigidez[3, 3] = axial
     rigidez[0, 3] = rigidez[3, 0] = -axial
+    if pieza.libera_cortante_i or pieza.libera_cortante_j:
+        if pieza.libera_i and pieza.libera_j:
+            raise EstructuraInestable(
+                f"La barra {pieza.id} forma un mecanismo al liberar ambos giros y el cortante. "
+                "Conecta al menos un giro o recupera ambos cortantes."
+            )
+        rigidez[2, 2] = rigidez[5, 5] = flexion / longitud
+        rigidez[2, 5] = rigidez[5, 2] = -flexion / longitud
+        carga = -pieza.qy * longitud
+        v_i = 0.0 if pieza.libera_cortante_i else carga
+        v_j = 0.0 if pieza.libera_cortante_j else carga
+        m_i = (2 * v_i - v_j) * longitud / 6
+        m_j = (v_i - 2 * v_j) * longitud / 6
+        return rigidez, np.array([carga_i, v_i, m_i, carga_j, v_j, m_j])
     rigidez[1, 1] = rigidez[4, 4] = 12 * flexion / longitud**3
     rigidez[1, 4] = rigidez[4, 1] = -12 * flexion / longitud**3
     rigidez[1, 2] = rigidez[2, 1] = 6 * flexion / longitud**2

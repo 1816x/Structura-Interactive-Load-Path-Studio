@@ -81,6 +81,16 @@ Si el modelo no se puede calcular, el programa no imprime tabla. Escribe el moti
 structura: La estructura es inestable: hay 6 grados de libertad y 5 vínculos (2 barras + 3 reacciones). Falta al menos 1.
 ```
 
+### Liberar el cortante en un extremo
+
+En [esta viga de 3 m](ejemplos/viga-cortante-liberado.json), la barra AB lleva `"shear_releases": ["j"]`. Así se libera el cortante en B y se mantiene la conexión de giro.
+
+```bash
+.venv/bin/structura solve ejemplos/viga-cortante-liberado.json
+```
+
+En **Fuerzas de extremo**, busca la fila `AB`. La columna `Vj` debe mostrar `0.000000e+00`. El apoyo A equilibra la carga uniforme de 1000 N/m con una reacción de 3000 N hacia arriba (`Vi = 3000 N`). B todavía transmite un momento de 1500 N·m (`Mj`).
+
 ## Formato del JSON
 
 Las claves están en inglés. Las unidades las elige quien escribe el archivo: tienen que ser coherentes entre sí (en los ejemplos, m, N y Pa). El solver no convierte unidades.
@@ -97,12 +107,14 @@ Las claves están en inglés. Las unidades las elige quien escribe el archivo: t
 | Clave | Qué es |
 |---|---|
 | `nodes` | `id`, `x`, `y`. El id puede ser texto o entero. |
-| `bars` | `i`, `j`, `E`, `A`. `id` es opcional; si falta, se usa `i-j`. `E` y `A` tienen que ser mayores que cero. `I`, si está, es la inercia y tiene que ser mayor que cero. Con una sola `I`, el modelo es un marco; una barra que no la trae es articulada y solo aporta axil. `releases` es opcional y solo vale en una barra con `I`: una lista con `i`, `j` o los dos. Corta el giro de ese extremo. La lista opcional `axial_releases` libera el axil en los extremos indicados de una barra con `I`. |
+| `bars` | `i`, `j`, `E`, `A`. `id` es opcional; si falta, se usa `i-j`. `E` y `A` tienen que ser mayores que cero. `I`, si está, es la inercia y tiene que ser mayor que cero. Con una sola `I`, el modelo es un marco; una barra que no la trae es articulada y solo aporta axil. `releases` es opcional y solo vale en una barra con `I`: una lista con `i`, `j` o los dos. Corta el giro de ese extremo. La lista opcional `axial_releases` libera el axil en los extremos indicados de una barra con `I`. La lista opcional `shear_releases` libera el cortante local en barras con `I`. |
 | `supports` | Un apoyo por nodo. |
 | `loads` | `fx`, `fy` y, en un marco, `mz`. Si falta la lista, no hay cargas nodales. Varias cargas en el mismo nodo se suman. |
 | `distributed_loads` | Solo en un marco. `bar`, `qx`, `qy`: fuerza por unidad de longitud en ejes locales de la barra. En una barra sin `I` solo cabe `qx`. Si falta la lista, no hay carga repartida. |
 
 Con `"axial_releases": ["j"]`, la tabla muestra `Nj = 0`. Se puede indicar `["i"]` o `["i", "j"]` y combinar la lista con `releases` para liberar también un giro. Si queda un extremo conectado, este equilibra la resultante `qx·L`, donde `L` es la longitud de la barra. Con ambos extremos libres en axil, la suma de las `qx` de esa barra debe ser cero para que haya equilibrio.
+
+Con `shear_releases` puedes liberar el cortante en el inicio (`["i"]`), en el final (`["j"]`) o en ambos extremos (`["i", "j"]`). En este último caso, la suma de las cargas `qy` de la barra debe ser cero. Si liberas el cortante en al menos un extremo y el giro en los dos, la barra forma un mecanismo.
 
 Apoyos:
 

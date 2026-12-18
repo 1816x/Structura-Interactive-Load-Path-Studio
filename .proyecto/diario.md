@@ -121,3 +121,23 @@ El PR #9 incorporó la liberación de axil en `6f8fc84`. El PR #8 añadió el di
 **No funcionó.** La primera referencia usaba la longitud de BC para el momento de AB. Corregí la cuenta con los 2 m de AB. En la prueba de la guardia, Git no pudo crear enlaces duros entre el repositorio y `/tmp`. Reempaquetar los objetos no lo resolvió. Con `TMPDIR=/workspace/scratch` pasaron las 74 pruebas de la base.
 
 **Sigue.** Revisión del PR por Santiago.
+
+---
+
+## 18 de diciembre de 2026 — Reconstrucción hasta `066a643`
+
+Los PR #4 y #5 actualizaron las acciones de GitHub y las dependencias de Python. El PR #11 incorporó a `main` la liberación de cortante descrita el 17 de diciembre.
+
+---
+
+## 18 de diciembre de 2026 — Ejemplo de cortante liberado (#13)
+
+**Hice.** Documenté `shear_releases` en el README y añadí una viga de 3 m con el cortante libre en B.
+
+**Comprobé.** La CLI devolvió Vi = 3000 N y Vj = 0 N en AB. Pasaron las 87 pruebas existentes.
+
+**Descubrí.** B transmite 1500 N·m porque conserva la conexión de giro.
+
+**No funcionó.** —
+
+**Sigue.** Revisión del PR por Santiago.

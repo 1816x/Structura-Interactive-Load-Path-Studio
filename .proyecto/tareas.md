@@ -1,5 +1,5 @@
 ---
-estado_escrito_contra: 584fb3ffe93d6a73f7de74935f4f408dfdeaa4a9
+estado_escrito_contra: 066a6439a76a88d93e8b654932f6a992509c4e7b
 ---
 
 # Tareas
@@ -49,3 +49,7 @@ El 3 de diciembre de 2026 pasaron las 74 pruebas. Con 1200 N en el nudo entre tr
 | 5 | ✅ | Liberar el cortante local en barras de marco (#10) | `.venv/bin/python -m pytest -q` | 4 |
 
 `shear_releases` admite `["i"]`, `["j"]` o `["i", "j"]` en barras con `I`. Con ambos extremos libres, la suma de las cargas uniformes `qy` debe ser cero. Liberar ambos giros y el cortante en al menos un extremo crea un mecanismo. El 17 de diciembre de 2026 pasaron las 87 pruebas.
+
+| # | | Tarea | Se comprueba con | Necesita |
+|---|---|-------|------------------|----------|
+| 6 | ✅ | Documentar `shear_releases` con una viga de ejemplo (#13) | `.venv/bin/structura solve ejemplos/viga-cortante-liberado.json` | 5 |

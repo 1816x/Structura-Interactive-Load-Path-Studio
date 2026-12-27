@@ -28,7 +28,7 @@ Durante la ejecución no hay nadie a quien preguntar. Si la decisión no es reve
 
 ## Git y despliegue
 
-La rama es `cursor/…` y el pull request apunta a `main`. Quien fusiona es Santiago. El agente no fusiona, no hace force-push, no usa `--no-verify` y no empuja a `main`. Los commits son atómicos, con Conventional Commits, y llevan fechas reales. Un día con trabajo real deja un avance real: nunca un commit vacío ni un cambio solo para llenar la gráfica. No despliegues a producción. Este repositorio no tiene despliegue: su publicación es un pull request, y la etiqueta, si hace falta, la pone Santiago.
+La rama es `cursor/…` y el pull request apunta a `main`. Quien fusiona es Santiago. El agente no fusiona, no hace force-push, no usa `--no-verify` y no empuja a `main`. Los commits son atómicos, con Conventional Commits, y llevan fechas reales. Un día con trabajo real deja un avance real: nunca un commit vacío ni un cambio solo para llenar la gráfica. No despliegues a producción. La entrega es un pull request. Santiago decide la etiqueta y el despliegue.
 
 ## Seguridad
 
@@ -44,14 +44,14 @@ Se leen de `.proyecto/config.yaml`.
 
 - Pruebas: `.venv/bin/python -m pytest -q`
 - Construir el entorno: `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"`
-- Interfaz: no. Despliegue: no.
+- Interfaz de armaduras 2D en `web/`. Despliegue reservado a Santiago.
 
 ## Cursor Cloud specific instructions
 
-- No hay servicio que arrancar ni puerto que escuchar. Structura es una biblioteca: se instala y se prueba.
+- La biblioteca Python se prueba sin servidor. El editor se comprueba con el servidor local de Next.js.
 - `install` de `.cursor/environment.json` hace `apt-get install` de `python3-venv` (y del paquete `pythonX.Y-venv` de la imagen), crea `.venv` e instala el extra `dev`. Sin `python3-venv`, `python3 -m venv .venv` falla.
 - Antes de abrir o actualizar el pull request, `.venv/bin/python -m pytest -q` tiene que terminar en verde.
-- No hay interfaz. No abras un navegador para comprobar este repositorio.
+- Prueba la interfaz local con Playwright en escritorio y móvil. Comprueba también Rust y la validación independiente.
 - Los secretos, si algún día hacen falta, van en el panel del entorno. No se commitean.
 - `.cursor/hooks/guardia.py` bloquea el push a `main`, `--force`, `-f`, `--force-with-lease`, `--no-verify`, `gh pr merge` y `vercel --prod`. Si el hook niega un comando, no busques otra ruta: abre el pull request y espera.
 - El hook no sustituye a la protección de rama en GitHub. Esa la configura Santiago.

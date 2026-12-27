@@ -1,0 +1,776 @@
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+body,
+button,
+input,
+select {
+  font:
+    14px "Inter Variable",
+    sans-serif;
+  letter-spacing: -0.015em;
+}
+main {
+  --bg: #f5f6fa;
+  --panel: white;
+  --ink: #182336;
+  --muted: #58677e;
+  --line: #e1e5ee;
+  --purple: #6343d9;
+  --pale: #f0ecff;
+  --green: #007d61;
+  --mint: #dcf9ee;
+  --blue: #1463d5;
+  --red: #d44335;
+  --rose: #ffefea;
+  --dot: #dce1ed;
+  --grid: #fcfdff;
+  --mono: "IBM Plex Mono", monospace;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+}
+.dark {
+  color-scheme: dark;
+  --bg: #0d1220;
+  --ink: #f0f3ff;
+  --panel: #171e30;
+  --line: #303b52;
+  --muted: #aab6ce;
+  --purple: #b8a1ff;
+  --pale: #312952;
+  --green: #51deb6;
+  --mint: #133f39;
+  --red: #ff8876;
+  --rose: #47282c;
+  --blue: #66aaff;
+  --dot: #33405b;
+  --grid: #11192a;
+}
+button,
+input,
+select {
+  color: inherit;
+  font-weight: 550;
+  border: 0;
+  background: none;
+  outline-offset: 2px;
+}
+button,
+select {
+  cursor: pointer;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  padding: 0 10px;
+  height: 36px;
+  gap: 7px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+button:hover,
+button[aria-pressed="true"] {
+  color: var(--purple);
+  background: var(--pale);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--purple);
+}
+svg.lucide {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.9;
+  flex-shrink: 0;
+}
+.wrap {
+  width: min(1440px, 94%);
+  margin: auto;
+}
+.row,
+nav,
+.actions,
+.brand,
+.title,
+h2,
+.zoom,
+.viewtools,
+.legend,
+.meta,
+.modes,
+.tabs,
+.badge,
+.choose,
+small,
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.row,
+.notice {
+  justify-content: space-between;
+}
+header {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+header .row {
+  height: 70px;
+}
+.brand {
+  font-weight: 750;
+  font-size: 21px;
+  letter-spacing: -0.05em;
+  gap: 10px;
+}
+.brand span {
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  color: var(--muted);
+  padding: 2px 0 2px 16px;
+  margin-left: 6px;
+  border-left: 1px solid var(--line);
+}
+nav i {
+  height: 22px;
+  width: 1px;
+  background: var(--line);
+  margin: 0 8px;
+}
+.primary,
+.border,
+.add button,
+.viewtools,
+.zoom {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 1px 3px #11204509;
+}
+.primary,
+.border {
+  padding: 0 14px;
+}
+.primary,
+.primary:hover {
+  background: #6443e6;
+  color: white;
+  border-color: #593bd1;
+}
+.primary:hover {
+  filter: brightness(1.12);
+}
+.project {
+  padding: 26px 0 21px;
+}
+.title {
+  position: relative;
+  width: fit-content;
+}
+.title select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+}
+.title:focus-within {
+  outline: 2px solid var(--purple);
+}
+.title svg.lucide {
+  width: 21px;
+  height: 21px;
+}
+h1 {
+  font-size: 26px;
+  letter-spacing: -0.045em;
+  font-weight: 680;
+}
+.meta,
+small,
+footer {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 480;
+}
+.meta {
+  margin-top: 6px;
+  gap: 9px;
+  font-size: 13px;
+}
+.meta b {
+  font-weight: 500;
+}
+.actions small {
+  margin-right: 12px;
+}
+.actions button:first-of-type {
+  padding: 0;
+  width: 37px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 326px;
+  align-items: start;
+  gap: 18px;
+}
+.panel {
+  background: var(--panel);
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 4px #1c213908;
+  overflow: hidden;
+  min-width: 0;
+}
+h2 {
+  font-size: 15px;
+  letter-spacing: -0.025em;
+  gap: 10px;
+  font-weight: 650;
+}
+h2 svg {
+  color: var(--muted);
+}
+.diagram,
+.inspector {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+.modebar,
+.results > .row,
+.inspector h2 {
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line);
+  min-height: 61px;
+}
+.modes,
+.tabs {
+  gap: 3px;
+}
+.modes button,
+.tabs button {
+  color: var(--muted);
+}
+.modes button {
+  padding: 0 13px;
+}
+.modes button[aria-pressed="true"],
+.tabs button[aria-pressed="true"] {
+  color: var(--purple);
+}
+.badge {
+  background: var(--mint);
+  color: var(--green);
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 5px;
+}
+.badge svg.lucide {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+}
+.bad,
+.notice {
+  background: var(--rose);
+  color: var(--red);
+}
+.notice {
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.wrap > .notice {
+  border-radius: 9px;
+  margin-bottom: 12px;
+}
+.canvas {
+  background:
+    radial-gradient(circle, var(--dot) 1px, transparent 1.2px) center/20px 20px,
+    var(--grid);
+  position: relative;
+  min-height: clamp(395px, 47vh, 610px);
+  flex: 1;
+}
+.canvas > svg {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.canvas > svg:active {
+  cursor: grabbing;
+}
+.member,
+.joint {
+  cursor: pointer;
+}
+.member:hover line:first-child {
+  stroke: var(--purple);
+  stroke-opacity: 0.1;
+}
+.joint:hover circle:last-of-type {
+  stroke: var(--purple);
+}
+.value {
+  font: 500 12px var(--mono);
+  letter-spacing: -0.04em;
+}
+.jointName {
+  font-weight: 660;
+  font-size: 13px;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--grid);
+  stroke-width: 4px;
+}
+.viewtools,
+.zoom {
+  position: absolute;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.viewtools {
+  top: 14px;
+  left: 16px;
+}
+.zoom {
+  right: 16px;
+  bottom: 14px;
+}
+.zoom span,
+.axes,
+.amp {
+  font: 500 12px var(--mono);
+}
+.axes,
+.amp {
+  position: absolute;
+  bottom: 19px;
+  left: 22px;
+  color: var(--muted);
+}
+.amp {
+  left: 42%;
+  color: var(--purple);
+}
+.zoom button,
+.viewtools button {
+  height: 31px;
+  width: 31px;
+  padding: 0;
+}
+.legend {
+  padding: 12px 20px;
+  min-height: 49px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 12px;
+  font-weight: 520;
+  color: var(--muted);
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.legend i {
+  font: 700 20px/1 sans-serif;
+}
+.legend small {
+  margin-left: auto;
+  font: 500 12px var(--mono);
+}
+.blue {
+  color: var(--blue);
+}
+.red {
+  color: var(--red);
+}
+.green {
+  color: var(--green);
+}
+.purple {
+  color: var(--purple);
+}
+.muted {
+  color: var(--muted);
+}
+.inputs {
+  padding: 18px 20px;
+  flex: 1;
+}
+.choose {
+  position: relative;
+}
+.choose > svg {
+  position: absolute;
+  left: 12px;
+  color: var(--purple);
+  pointer-events: none;
+}
+.choose select {
+  padding-left: 36px;
+  font-weight: 650;
+  background: var(--pale);
+  border-color: transparent;
+  color: var(--purple);
+}
+.danger {
+  padding: 0 7px;
+  color: var(--muted);
+}
+.danger:hover {
+  color: var(--red);
+  background: var(--rose);
+}
+h3 {
+  font-size: 13px;
+  font-weight: 650;
+  margin: 20px 0 11px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.inputs label {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 550;
+  min-width: 0;
+  display: block;
+}
+.inputs > .field {
+  margin-top: 16px;
+}
+.inputs select,
+.field span {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  height: 40px;
+  width: 100%;
+  padding: 0 10px;
+  color: var(--ink);
+  font-size: 13px;
+  background-color: var(--grid);
+}
+.choose select {
+  background-color: var(--pale);
+  padding-left: 38px;
+  color: var(--purple);
+}
+.inputs label span,
+.inputs label select {
+  margin-top: 6px;
+}
+.field input {
+  font: 500 14px var(--mono);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  outline: none;
+  appearance: textfield;
+}
+.field span:focus-within {
+  outline: 2px solid var(--purple);
+}
+.field span:has(input:invalid) {
+  border-color: var(--red);
+}
+.field input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.add {
+  display: flex;
+  gap: 10px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+}
+.add button {
+  flex: 1;
+}
+.results .row {
+  padding: 10px 20px;
+}
+.tabs button {
+  height: 32px;
+  font-size: 12px;
+}
+.scroll {
+  overflow: auto;
+  max-height: 300px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: right;
+  font: 500 13px var(--mono);
+  white-space: nowrap;
+}
+td,
+th {
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  font:
+    550 12px "Inter Variable",
+    sans-serif;
+  color: var(--muted);
+  position: sticky;
+  top: 0;
+  background: var(--grid);
+}
+td:first-child,
+th:first-child {
+  text-align: left;
+}
+td button {
+  height: auto;
+  padding: 2px;
+  color: var(--purple);
+}
+.lesson {
+  background: linear-gradient(135deg, var(--pale), var(--panel));
+  padding: 16px 20px 22px;
+}
+.lesson h2,
+.lesson h2 svg {
+  color: var(--purple);
+  font-size: 13px;
+}
+.lesson button {
+  padding: 5px;
+  height: 30px;
+}
+h4 {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+  margin: 16px 0 8px;
+}
+p {
+  color: var(--muted);
+  line-height: 1.65;
+  font-size: 14px;
+}
+.results p {
+  padding: 20px;
+}
+footer {
+  padding: 24px 0 32px;
+  text-align: center;
+}
+@media (max-width: 1080px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 286px;
+    gap: 12px;
+  }
+  .modes button {
+    padding: 0 8px;
+  }
+  .modebar,
+  .results > .row {
+    padding: 10px;
+    flex-wrap: wrap;
+  }
+  .legend {
+    gap: 8px 12px;
+    padding: 12px;
+  }
+  .brand span {
+    display: none;
+  }
+  td,
+  th {
+    padding: 10px;
+  }
+}
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 100%;
+  }
+  .inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: end;
+  }
+  .choose,
+  .inputs h3,
+  .inputs .pair {
+    grid-column: 1/-1;
+  }
+  .inputs select {
+    grid-column: 1/-1;
+  }
+  .inputs h3 {
+    margin: 4px 0 0;
+  }
+  .inputs > .field {
+    grid-column: 1/-1;
+    margin-top: 0;
+  }
+  .actions small {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .wrap {
+    width: 94%;
+  }
+  header .row {
+    height: 58px;
+  }
+  nav {
+    gap: 3px;
+  }
+  nav button,
+  nav .border,
+  nav .primary {
+    padding: 0 8px;
+  }
+  nav span,
+  nav i {
+    display: none;
+  }
+  .brand {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .brand svg {
+    width: 30px;
+  }
+  .project {
+    padding: 18px 0 14px;
+    gap: 4px;
+  }
+  h1 {
+    font-size: 19px;
+  }
+  .meta {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .actions {
+    gap: 4px;
+  }
+  .actions .border {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+  .canvas {
+    min-height: 340px;
+  }
+  .small .value {
+    font-size: 10px;
+  }
+  .modebar {
+    padding: 9px;
+    gap: 6px;
+  }
+  .modes {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .modes button {
+    font-size: 12px;
+    gap: 4px;
+    padding: 0 6px;
+  }
+  .modes svg.lucide {
+    width: 14px;
+  }
+  .badge {
+    position: absolute;
+    top: 64px;
+    right: 10px;
+    z-index: 1;
+    font-size: 11px;
+  }
+  .diagram {
+    position: relative;
+  }
+  .legend {
+    font-size: 11px;
+    gap: 6px 10px;
+  }
+  .legend small {
+    display: none;
+  }
+  .viewtools {
+    left: 10px;
+    top: 9px;
+  }
+  .zoom {
+    right: 10px;
+    bottom: 10px;
+  }
+  .amp {
+    bottom: 50px;
+    left: 15px;
+  }
+  .results > .row,
+  .inspector h2 {
+    padding: 14px;
+    min-height: auto;
+  }
+  .tabs button {
+    padding: 0 6px;
+  }
+  .inputs {
+    padding: 12px 16px;
+  }
+  .inputs h3 {
+    margin-top: 0;
+  }
+  .add {
+    padding: 12px 16px;
+  }
+  .notice {
+    padding: 12px 96px 12px 12px;
+  }
+}
+@media (max-width: 370px) {
+  .modes svg,
+  .actions svg:not(:only-child),
+  nav button:first-child svg {
+    display: none;
+  }
+  .legend {
+    font-size: 10px;
+  }
+  .meta {
+    font-size: 10px;
+  }
+  .title svg.lucide {
+    width: 15px;
+  }
+  .tabs button {
+    font-size: 11px;
+  }
+}

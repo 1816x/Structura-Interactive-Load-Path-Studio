@@ -120,3 +120,22 @@ test("preserva un borrador ilegible y detecta una edición concurrente", async (
   await p.reload();
   await expect(p.getByLabel("Fy", { exact: true })).toHaveValue("-30");
 });
+
+test("arrastra una articulación y vuelve al ejemplo", async ({ page: p }) => {
+  const target = button(p, "Nodo G").locator("circle").last();
+  const box = (await target.boundingBox())!;
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  await p.mouse.move(x, y);
+  await p.mouse.down();
+  await p.mouse.move(x + 14, y + 10, { steps: 6 });
+  await p.mouse.up();
+  await expect(p.getByLabel("X", { exact: true })).not.toHaveValue("4.5");
+  await expect(p.getByRole("status")).toHaveText("Resuelto");
+  await p.getByLabel("Ejemplos").selectOption("0");
+  await expect(p.getByLabel("X", { exact: true })).toHaveValue("4.5");
+  await p.route("**/structura.wasm", (r) => r.abort());
+  await p.reload();
+  await expect(p.getByText(/No se pudo iniciar WASM/)).toBeVisible();
+  await expect(p.getByRole("table")).toHaveCount(0);
+});

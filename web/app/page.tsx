@@ -60,7 +60,7 @@ export default function Home() {
   ];
   function load(next: Model) {
     if (change(next)) {
-      select({ kind: "node", id: next === bridge ? "G" : next.nodes[0].id });
+      select({ kind: "node", id: next === examples[0] ? "G" : next.nodes[0].id });
       reset((g) => g + 1);
     }
   }

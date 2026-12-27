@@ -6,19 +6,17 @@
 
 **Porque:** el sistema es lineal, denso y pequeño. Esta etapa necesita un oráculo que se pueda contrastar con casos de libro, y no había código previo al que engancharse.
 
-**Descartamos:** un solver escrito a mano en Python puro, que repetiría el mismo álgebra con más código. También queda fuera de esta etapa un motor que corra en el navegador. La dirección que se ha nombrado para eso, y que no está decidida, es Rust compilado a WASM, una interfaz en Next.js y OpenSeesPy.
-
-**Lo reabriríamos si:** hace falta una pantalla o que el cálculo corra dentro del navegador. Esa decisión es de producto y la toma Santiago. Hasta entonces el motor de esta etapa sigue siendo el oráculo en Python.
+**Etapa web.** Santiago aprobó el cálculo en el navegador. Next.js y TypeScript editan el JSON y dibujan en SVG. Un Web Worker ejecuta Rust compilado a WebAssembly. Los ejemplos se contrastan con Python y OpenSeesPy. El oráculo Python conserva los marcos y la CLI.
 
 ## Método de trabajo
 
-**Hacemos:** el estado vive en `.proyecto/`. Cada cambio se comprueba ejecutándolo. Lo que llega a `main` lo fusiona Santiago. Los comandos de prueba y el hecho de que no hay interfaz están en `.proyecto/config.yaml`.
+**Hacemos:** el estado vive en `.proyecto/`. Cada cambio se comprueba ejecutándolo. Lo que llega a `main` lo fusiona Santiago. Los comandos de prueba y el alcance de la interfaz están en `.proyecto/config.yaml`.
 
 **Porque:** la conversación se pierde; los ficheros no. El código va sin comentarios y la prosa sigue `estilo.md`.
 
 **Descartamos:** versionar el archivo del método, una rama intermedia de integración, y cualquier flujo en el que el agente fusione o despliegue solo.
 
-**Lo reabriríamos si:** el repositorio pasa a tener interfaz. Entonces se instala el pack de diseño, que hoy no corresponde.
+La interfaz se verifica en escritorio y móvil con el mismo paquete WASM de producción.
 
 ## Ramas
 

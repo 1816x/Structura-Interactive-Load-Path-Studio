@@ -141,3 +141,23 @@ Los PR #4 y #5 actualizaron las acciones de GitHub y las dependencias de Python.
 **No funcionó.** —
 
 **Sigue.** Revisión del PR por Santiago.
+
+---
+
+## 26 de diciembre de 2026 — Inicio de la etapa web
+
+El PR #14 incorporó el ejemplo de cortante en `c50885a`. La suite de la base pasó las 87 pruebas. Santiago amplió el alcance a armaduras 2D en el navegador. Conservamos el paquete Python y el PR #15 de dependencias por separado.
+
+---
+
+## 26 de diciembre de 2026 — Studio educativo de armaduras 2D
+
+**Hice.** Integré el editor Next.js en español e inglés con el cálculo Rust/WASM en un worker. La vista SVG comparte el modelo SI con los ejemplos de Python. Los marcos permanecen en la CLI. El PR #16 reúne los incrementos para revisión.
+
+**Comprobé.** Pasaron las 87 pruebas de Python y las 5 de Rust. El paquete de producción pasó las comprobaciones de tipos y los 10 recorridos de Chromium en escritorio y móvil emulado. Comparé los desplazamientos, las reacciones y los axiles de seis modelos con OpenSeesPy y con Python. En la malla de 100 nudos y 250 barras, la mediana del cálculo con intercambio JSON fue 3,385 ms y el p95 fue 5,357 ms. Los dos README detallan el equipo y el método.
+
+**Descubrí.** Escalar las diagonales podía ocultar la pérdida de rigidez de una triangular con 0,00001 m de altura. La comprobación previa sobre la matriz sin escalar detecta ese caso. Repetí la medición tras incorporar ese control.
+
+**No funcionó.** Ante un borrador ilegible, el primer arranque guardaba el puente de ejemplo sobre la copia original. Ahora espera una edición válida y detecta cambios de otra pestaña. Al comprobar los errores, Playwright encontraba también el aviso de navegación de Next.js. La prueba busca la alerta dentro del editor. El recorrido de arrastre reveló que volver al puente seleccionaba A. Ahora restaura G, el nudo de la lección.
+
+**Sigue.** Santiago decide la fusión y el despliegue. La simulación es educativa.

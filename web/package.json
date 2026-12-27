@@ -1,0 +1,30 @@
+{
+  "name": "structura-studio",
+  "private": true,
+  "scripts": {
+    "wasm": "cargo build --locked --manifest-path engine/Cargo.toml --target wasm32-unknown-unknown --release && mkdir -p public && cp engine/target/wasm32-unknown-unknown/release/structura.wasm public/structura.wasm",
+    "dev": "npm run wasm && next dev -H 127.0.0.1",
+    "build": "npm run wasm && next build",
+    "start": "next start -H 127.0.0.1",
+    "test": "playwright test",
+    "check": "tsc --noEmit",
+    "bench": "node tests/bench.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "6.0.0",
+    "@fontsource/ibm-plex-mono": "6.0.0",
+    "lucide-react": "1.96.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3"
+  }
+}

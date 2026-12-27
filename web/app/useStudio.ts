@@ -12,14 +12,18 @@ export function useStudio() {
     model: Model;
     result: Result | { error: string };
   }>();
+  const previous = useRef<string | null>(null),
+    blocked = useRef(false);
   const thread = useRef<Worker | null>(null),
     version = useRef(0);
   const [offline, fail] = useState(false);
   useEffect(() => {
     try {
       const raw = localStorage.getItem(key);
-      if (raw) set(parse(raw));
+      previous.current = raw;
+      if (raw !== null) set(parse(raw));
     } catch {
+      blocked.current = true;
       notify("storage");
     }
     start(true);
@@ -43,7 +47,15 @@ export function useStudio() {
       w.postMessage({ id, model: m });
     }
     try {
-      localStorage.setItem(key, JSON.stringify(m));
+      if (blocked.current) return;
+      if (localStorage.getItem(key) !== previous.current) {
+        notify("conflict");
+        setSaved(false);
+        return;
+      }
+      const raw = JSON.stringify(m);
+      localStorage.setItem(key, raw);
+      previous.current = raw;
       setSaved(true);
     } catch {
       setSaved(false);
@@ -55,6 +67,7 @@ export function useStudio() {
       notify("invalid");
       return false;
     }
+    blocked.current = false;
     remember((h) => [...h.slice(-29), m]);
     set(check.data);
     notify("");

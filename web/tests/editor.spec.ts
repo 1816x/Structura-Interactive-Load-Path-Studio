@@ -99,3 +99,24 @@ test("importación, exportación y rechazo de marcos y mecanismos", async ({
   await input.setInputFiles(path);
   await expect(p.getByRole("table")).toContainText("-6.01");
 });
+
+test("preserva un borrador ilegible y detecta una edición concurrente", async ({
+  page: p,
+}) => {
+  const key = "structura:truss:1";
+  await p.evaluate((k) => localStorage.setItem(k, "{"), key);
+  await p.reload();
+  await expect(p.getByText(/No se pudo recuperar/)).toBeVisible();
+  expect(await p.evaluate((k) => localStorage.getItem(k), key)).toBe("{");
+  await edit(p, "Fy", "-45");
+  await expect(p.getByRole("status")).toHaveText("Resuelto");
+  const other = await p.context().newPage();
+  await other.goto("/");
+  await expect(other.getByLabel("Fy", { exact: true })).toHaveValue("-45");
+  await edit(other, "Fy", "-30");
+  await expect(other.getByRole("status")).toHaveText("Resuelto");
+  await edit(p, "Fy", "-50");
+  await expect(p.getByText(/Otra pestaña/)).toBeVisible();
+  await p.reload();
+  await expect(p.getByLabel("Fy", { exact: true })).toHaveValue("-30");
+});

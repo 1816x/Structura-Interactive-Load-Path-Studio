@@ -108,9 +108,13 @@ export default function Home() {
       "Datos fuera de rango. Revisa las propiedades.",
       "Invalid input. Check the property limits.",
     ),
+    conflict: t(
+      "Otra pestaña cambió el modelo. Exporta tus cambios y recarga antes de seguir.",
+      "Another tab changed the model. Export your edits and reload before continuing.",
+    ),
     storage: t(
-      "No se pudo recuperar el modelo local.",
-      "Could not restore the local model.",
+      "No se pudo recuperar el modelo local. Editar reemplazará la copia si hay espacio.",
+      "Could not restore the local model. Editing will replace it if space allows.",
     ),
     import: t(
       "Archivo rechazado. Usa JSON de armaduras 2D de hasta 1 MiB con identificadores de texto. Los marcos se resuelven con Python.",

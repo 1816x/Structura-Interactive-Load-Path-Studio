@@ -24,7 +24,7 @@ function Vector({
   const dx = fx / norm,
     dy = -fy / norm;
   const offset = reaction ? 33 : 13,
-    len = small ? 31 : 48;
+    len = reaction ? (small ? 22 : 38) : small ? 31 : 48;
   const color = reaction ? "var(--green)" : "var(--purple)";
   return (
     <g pointerEvents="none" transform={`translate(${x} ${y})`} fill={color}>

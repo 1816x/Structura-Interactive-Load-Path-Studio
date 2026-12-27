@@ -1,5 +1,5 @@
 ---
-estado_escrito_contra: 066a6439a76a88d93e8b654932f6a992509c4e7b
+estado_escrito_contra: 83d25e83610dc59119c7d26ef69585b52e74982b
 ---
 
 # Tareas
@@ -53,3 +53,17 @@ El 3 de diciembre de 2026 pasaron las 74 pruebas. Con 1200 N en el nudo entre tr
 | # | | Tarea | Se comprueba con | Necesita |
 |---|---|-------|------------------|----------|
 | 6 | ✅ | Documentar `shear_releases` con una viga de ejemplo (#13) | `.venv/bin/structura solve ejemplos/viga-cortante-liberado.json` | 5 |
+
+## Etapa 3 — Studio educativo de armaduras 2D
+
+Cada incremento parte del anterior en la rama de integración `cursor/studio-2d`. La revisión conjunta permite probar el contrato de extremo a extremo.
+
+| # | Estado | Tarea | Comprobación |
+|---|---|---|---|
+| 7 | ✅ | Alcance y entorno | Oráculo Python y dependencias |
+| 8 | 🔄 | Ensamblaje y solución en Rust | Cargo y casos de libro |
+| 9 | ⬜ | Contrato JSON y worker | Compilación WASM y errores |
+| 10 | ⬜ | Edición, lecciones y diagramas | Next.js y TypeScript |
+| 11 | ⬜ | Contraste y rendimiento | OpenSeesPy y mediciones |
+| 12 | ⬜ | Recorridos y CI | Playwright y pytest |
+| 13 | ⬜ | Guías ES/EN y entrega | Demo local y PR |

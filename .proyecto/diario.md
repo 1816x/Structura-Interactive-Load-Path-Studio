@@ -141,3 +141,9 @@ Los PR #4 y #5 actualizaron las acciones de GitHub y las dependencias de Python.
 **No funcionó.** —
 
 **Sigue.** Revisión del PR por Santiago.
+
+---
+
+## 26 de diciembre de 2026 — Inicio de la etapa web
+
+El PR #14 incorporó el ejemplo de cortante en `c50885a`. La suite de la base pasó las 87 pruebas. Santiago amplió el alcance a armaduras 2D en el navegador. Conservamos el paquete Python y el PR #15 de dependencias por separado.

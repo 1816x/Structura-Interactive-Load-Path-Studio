@@ -1,4 +1,89 @@
-# Structura
+# Structura · Load Path Studio
+
+[English guide](README.en.md) · [Contrato y verificación](#contrato-del-editor) · [Biblioteca Python](#biblioteca-python)
+
+Explora cómo se reparte una carga en una armadura plana. El editor bilingüe resuelve el modelo en el navegador. La biblioteca Python también resuelve marcos y sirve de referencia para los resultados de la web.
+
+**Uso educativo.** Este simulador no certifica la seguridad de una estructura ni sustituye el cálculo profesional.
+
+## Demo local
+
+Desde la raíz del repositorio, con Node 24, npm y rustup en Linux o macOS. En Windows se puede usar WSL. La web no necesita Python durante la ejecución.
+
+```bash
+rustup toolchain install 1.90.0 --profile minimal --target wasm32-unknown-unknown
+export RUSTUP_TOOLCHAIN=1.90.0
+cd web
+npm ci
+npm run build
+npm start
+```
+
+Abre [127.0.0.1:3000](http://127.0.0.1:3000). Para desarrollar, usa `npm run dev` en lugar de los dos últimos comandos. Ambos modos compilan Rust al iniciar la construcción. Si cambias Rust, vuelve a ejecutar `npm run wasm` y recarga. El despliegue queda a cargo de Santiago.
+
+1. Elige **Puente Warren** en el menú del título. Cuatro cargas suman 60 kN. En **Reacciones**, A y E reciben 30 kN cada uno.
+2. Selecciona G y cambia **Fy** de −20 a −40 kN. Pulsa Intro o sal del campo. A recibe 42,5 kN y E recibe 37,5 kN. El equilibrio de momentos respecto de A da el incremento en E de 20 × 4,5 / 12 = 7,5 kN.
+3. Arrastra un nudo para moverlo en pasos de 0,1 m o escribe sus coordenadas. Arrastra el fondo para desplazar la vista. Usa el selector de propiedades para elegir cualquier elemento, incluso si las etiquetas se superponen. El botón de centrar restablece la vista.
+4. Compara **Axiales**, **Deformada** y **Utilización**. La línea discontinua muestra la geometría original. El factor × amplifica los desplazamientos en pantalla. Las flechas indican dirección y sentido, su longitud es esquemática y el texto da el módulo en kN.
+5. Abre **Triangular** y cambia B a **Libre**. Desaparecen los resultados y aparece el diagnóstico. Deshaz el cambio. **Nuevo** inicia un modelo con un nudo. Agrega nudos, fija sus apoyos y crea barras eligiendo los extremos en Propiedades. Borrar un nudo retira también las barras y cargas asociadas.
+
+## Contrato del editor
+
+[Modelo triangular](ejemplos/triangular.json) · [Esquema ejecutable](web/app/model.ts) · [Motor](web/engine/src/lib.rs)
+
+El editor acepta el subconjunto de armaduras del JSON de Python. Usa identificadores de texto únicos por colección de nudos o barras, de 1 a 32 letras, dígitos o signos `_.-`. Los índices de las respuestas siguen el orden de entrada. No se convierten marcos a armaduras al importar.
+
+| Lista | Valores en el archivo | Presentación |
+|---|---|---|
+| `nodes` | `id`, `x`, `y` en m, hasta ±100 000 | m, desplazamientos en mm |
+| `bars` | `id`, `i`, `j`, `E` en Pa, `A` en m², `allowable` opcional en Pa | GPa, mm² y MPa |
+| `supports` | `node` y `type` único por nudo. `fijo` bloquea X e Y, `rodillo_x` o `rodillo_y` bloquea el eje indicado | Reacciones en kN |
+| `loads` | Opcional. `node`, `fx`, `fy` en N, hasta ±10¹² por componente. Las componentes omitidas valen cero | Resultante nodal en kN |
+
+El importador normaliza `rodillo` con `direction` igual a `x` o `y`. Al editar una carga se reemplaza la suma del nudo. Se admiten de 1 a 150 nudos, hasta 500 barras y 500 cargas en 1 MiB. E y la tensión admisible van de 1 a 10¹⁵ Pa, A de 10⁻¹⁰ a 100 m². L debe superar 10⁻⁹ m. Una edición incompleta puede guardarse aunque todavía sea inestable.
+
+**Exportar** descarga JSON en unidades SI. El navegador guarda el último modelo validado en `localStorage` del origen. Deshacer conserva hasta 30 cambios en memoria. Los modelos permanecen en el dispositivo. Para conservar una copia independiente, exporta antes de borrar los datos del sitio o editar en otra pestaña. Si falla la lectura, se conserva el contenido anterior hasta la primera edición. Si otra pestaña cambió el archivo, exporta y recarga.
+
+## Del nudo a la fuerza axial
+
+Next.js y TypeScript validan la entrada y dibujan el SVG. El [worker](web/public/worker.mjs) carga el WASM local una vez y pasa JSON UTF-8 mediante [el adaptador](web/public/solve.mjs). Cada petición lleva un número. La interfaz descarta respuestas atrasadas y oculta la tabla mientras cambia el modelo. Rust devuelve `u` en m y `r` en N por pares X/Y, y `axial` en N por barra, o un código de error.
+
+Para una barra recta, el vector unitario es (c, s) = (Δx, Δy)/L. Con t = [−c, −s, c, s], el alargamiento es t·uₑ. La ley de Hooke da N = (EA/L)t·uₑ. Al proyectar N en cada extremo se obtiene kₑ = (EA/L)tᵀt. El motor suma las contribuciones en K, impone desplazamientos nulos en los apoyos y resuelve Kff·uf = Ff por Cholesky con escalado diagonal. Las reacciones salen de Ku − F.
+
+El azul representa tracción positiva y el rojo compresión negativa. La tensión normal es N/A. Solo se muestra utilización si se indica `allowable`, mediante |N|/(A·allowable). El 100 % corresponde a la tensión elegida. No se comprueban pandeo, uniones ni normativa. Se suponen nudos articulados, pequeñas deformaciones, elasticidad lineal y cargas nodales estáticas. Los marcos siguen en la CLI.
+
+Se rechaza el modelo sin barras, con menos barras que grados libres o con pérdida de rigidez. Antes de resolver, se exige que Kff − 10⁻⁸‖Kff‖∞ I admita Cholesky. La cota por suma absoluta de fila puede descartar casos próximos al límite que Python admite con valores singulares. Un pivote escalado ≤ 10⁻¹⁰ también detiene el cálculo. En grados libres se exige un residuo ≤ 10⁻⁷ máx(1 N, ‖F‖∞).
+
+## Reproducir la validación
+
+Desde la raíz tras compilar, con Python 3.12 en Linux y la misma herramienta Rust. Playwright arranca la aplicación de producción en el puerto 3142. Si ya hay Chromium, se puede omitir la descarga y pasar `CHROMIUM_PATH=/usr/bin/chromium npm test` desde `web/`.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]" openseespy==3.8.0.0
+.venv/bin/python -m pytest -q
+cargo test --locked --manifest-path web/engine/Cargo.toml
+OPENBLAS_NUM_THREADS=1 .venv/bin/python web/tests/validate.py
+cd web
+npm run check
+npx playwright install chromium
+npm test
+npm run bench
+```
+
+Si Git no logra crear enlaces duros al clonar en la prueba de la guardia, define `TMPDIR` en un directorio temporal del mismo volumen. [Studio](.github/workflows/studio.yml) automatiza la parte web. El flujo Pruebas conserva la matriz Python.
+
+[El contraste](web/tests/validate.py) construye un modelo OpenSeesPy independiente con elementos Truss, material Elastic y análisis estático lineal. Compara cada componente de desplazamiento, reacción y axil del WASM con ese cálculo y con Python. Usa la triangular, la Pratt, la hiperestática y tres mallas arriostradas. La tolerancia por valor es 10⁻⁶ |referencia| más 10⁻¹⁰ m o 10⁻⁸ N. En los seis casos, los errores absolutos máximos frente a OpenSeesPy fueron 2,53 × 10⁻¹⁷ m y 5,98 × 10⁻¹⁰ N. Frente a Python fueron 2,34 × 10⁻¹⁷ m y 6,02 × 10⁻¹⁰ N.
+
+[Medición](web/tests/bench.mjs) en Linux x64, Intel Xeon Platinum 8573C, 2 CPU disponibles, Node 24.22.3 y Rust 1.90.0 en modo release. Cada malla recibe cargas en el borde superior. Tras 30 calentamientos se ordenan 200 tiempos de `performance.now()` y se toman los puestos 100 y 190. Incluye JSON, copias y cálculo en WASM ya cargado. Excluye arranque, mensajería y dibujo. Los tiempos varían con el equipo.
+
+| Nudos | Barras | Mediana (ms) | p95 (ms) |
+|---:|---:|---:|---:|
+| 16 | 33 | 0,124 | 0,498 |
+| 49 | 120 | 0,620 | 1,331 |
+| 100 | 250 | 3,385 | 5,357 |
+
+## Biblioteca Python
 
 Análisis estático lineal de armaduras y marcos planos por el método de la rigidez directa.
 
@@ -158,4 +243,4 @@ Marcos, en `tests/test_marcos.py`:
 
 ## Fuera de alcance
 
-Interfaz, gráficos, estructuras en 3D y cualquier análisis no lineal.
+Estructuras en 3D, análisis no lineal y dimensionamiento profesional.

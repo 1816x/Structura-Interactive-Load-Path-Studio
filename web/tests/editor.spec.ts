@@ -1,0 +1,101 @@
+import { test, expect, Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { parse } from "../app/model";
+const button = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true });
+async function edit(p: Page, name: string, value: string) {
+  const input = p.getByRole("spinbutton", { name, exact: true });
+  await input.fill(value);
+  await input.press("Enter");
+}
+test.beforeEach(async ({ page }) => {
+  const worker = page.waitForEvent("worker");
+  const wasm = page.waitForResponse((r) => r.url().endsWith("/structura.wasm"));
+  await page.goto("/");
+  expect((await worker).url()).toContain("/worker.mjs");
+  expect((await wasm).ok()).toBeTruthy();
+  await expect(page.getByRole("status")).toHaveText("Resuelto");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+test("carga, geometría, guardado y resultados", async ({ page: p }) => {
+  await expect(p.getByText("30 kN", { exact: true })).toHaveCount(2);
+  await edit(p, "Fy", "-40");
+  await button(p, "Reacciones").click();
+  await expect(p.getByRole("table")).toContainText("42.5");
+  await expect(p.getByRole("table")).toContainText("37.5");
+  await p.reload();
+  await expect(p.getByLabel("Fy", { exact: true })).toHaveValue("-40");
+  await button(p, "Nodo B").click();
+  await edit(p, "X", "2.8");
+  await button(p, "Deshacer").click();
+  await expect(p.getByLabel("X", { exact: true })).toHaveValue("3");
+  await button(p, "Deformada").click();
+  await expect(p.locator(".amp")).toBeVisible();
+  await button(p, "Utilización").click();
+  await button(p, "English").click();
+  await button(p, "Change theme").click();
+  await expect(p.getByRole("status")).toHaveText("Solved");
+  await button(p, "Displacements").click();
+  await expect(p.getByRole("table")).toContainText("Uy (mm)");
+});
+test("crea una barra de dos metros y verifica PL/EA", async ({ page: p }) => {
+  await button(p, "Nuevo").click();
+  await expect(p.getByRole("main").getByRole("alert")).toContainText(
+    "inestable",
+  );
+  await p.getByLabel("Apoyo", { exact: true }).selectOption("fijo");
+  await button(p, "Nodo").click();
+  await p.getByLabel("Apoyo", { exact: true }).selectOption("rodillo_y");
+  await edit(p, "Fx", "10");
+  await button(p, "Barra").click();
+  await expect(p.getByRole("table")).toContainText("10");
+  await edit(p, "Módulo E", "100");
+  await edit(p, "Área A", "500");
+  await edit(p, "Tensión admisible (opcional)", "80");
+  await expect(p.getByRole("table")).toContainText("25%");
+  await button(p, "Desplazamientos").click();
+  await expect(p.getByRole("table")).toContainText("0.4");
+  await button(p, "Eliminar Barra").click();
+  await expect(p.getByRole("table")).toHaveCount(0);
+  await expect(p.getByRole("status")).toHaveText("Sin solución");
+});
+test("importación, exportación y rechazo de marcos y mecanismos", async ({
+  page: p,
+}) => {
+  const input = p.locator("input[type=file]");
+  const upload = async (name: string) => {
+    const chooser = p.waitForEvent("filechooser");
+    await button(p, "Importar").click();
+    await (await chooser).setFiles("../ejemplos/" + name + ".json");
+  };
+  await upload("triangular");
+  await expect(p.getByRole("table")).toContainText("-6.01");
+  const downloading = p.waitForEvent("download");
+  await button(p, "Exportar").click();
+  const path = await (await downloading).path();
+  expect(parse(await readFile(path, "utf8"))).toEqual(
+    parse(await readFile("../ejemplos/triangular.json", "utf8")),
+  );
+  await upload("viga-simple");
+  await expect(p.getByRole("main").getByRole("alert")).toContainText(
+    "rechazado",
+  );
+  await expect(p.getByRole("table")).toContainText("-6.01");
+  await input.setInputFiles({
+    name: "test.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"nodes":[]}'),
+  });
+  await expect(p.getByRole("table")).toContainText("-6.01");
+  await upload("inestable-colineal");
+  await expect(p.getByRole("main").getByRole("alert")).toContainText(
+    "singular",
+  );
+  await expect(p.getByRole("table")).toHaveCount(0);
+  await input.setInputFiles(path);
+  await expect(p.getByRole("table")).toContainText("-6.01");
+});

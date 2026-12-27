@@ -1,5 +1,5 @@
 ---
-estado_escrito_contra: 83d25e83610dc59119c7d26ef69585b52e74982b
+estado_escrito_contra: 4800055e00205f898093ce358e0a945419600d97
 ---
 
 # Tareas
@@ -56,14 +56,14 @@ El 3 de diciembre de 2026 pasaron las 74 pruebas. Con 1200 N en el nudo entre tr
 
 ## Etapa 3 — Studio educativo de armaduras 2D
 
-Cada incremento parte del anterior en la rama de integración `cursor/studio-2d`. La revisión conjunta permite probar el contrato de extremo a extremo.
+Cada incremento parte del anterior en la rama de trabajo `cursor/studio-2d`. La revisión conjunta permite probar el contrato de extremo a extremo.
 
 | # | Estado | Tarea | Comprobación |
 |---|---|---|---|
 | 7 | ✅ | Alcance y entorno | Oráculo Python y dependencias |
-| 8 | 🔄 | Ensamblaje y solución en Rust | Cargo y casos de libro |
-| 9 | ⬜ | Contrato JSON y worker | Compilación WASM y errores |
-| 10 | ⬜ | Edición, lecciones y diagramas | Next.js y TypeScript |
-| 11 | ⬜ | Contraste y rendimiento | OpenSeesPy y mediciones |
-| 12 | ⬜ | Recorridos y CI | Playwright y pytest |
-| 13 | ⬜ | Guías ES/EN y entrega | Demo local y PR |
+| 8 | ✅ | Ensamblaje y solución en Rust | Cargo y casos de libro |
+| 9 | ✅ | Contrato JSON y worker | Compilación WASM y errores |
+| 10 | ✅ | Edición, lecciones y diagramas | Next.js y TypeScript |
+| 11 | ✅ | Contraste y rendimiento | OpenSeesPy y mediciones |
+| 12 | ✅ | Recorridos y CI | Playwright y pytest |
+| 13 | ✅ | Guías ES/EN y entrega | Demo local y PR |

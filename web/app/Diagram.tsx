@@ -79,11 +79,20 @@ export default function Diagram({
     right = Math.max(...xs),
     top = Math.max(...ys),
     bottom = Math.min(...ys);
+  const horizontal =
+    m.loads.some((l) => l.fx !== 0) ||
+    s?.r.some((v, i) => i % 2 === 0 && Math.abs(v) > 1e-7);
   const scale =
     zoom *
     Math.min(
-      (w - (small ? 86 : 180)) / (right - left || 1),
-      (h - (small ? 164 : 218)) / (top - bottom || 1),
+      (w -
+        (horizontal
+          ? Math.min(w * 0.65, small ? 200 : 290)
+          : small
+            ? 86
+            : 180)) /
+        (right - left || 1),
+      (h - (small ? 236 : 282)) / (top - bottom || 1),
     );
   const center = { x: w / 2 + pan.x, y: h / 2 - 9 + pan.y };
   const pos = (n: Pt) => ({

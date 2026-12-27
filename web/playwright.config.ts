@@ -8,7 +8,7 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
   webServer: {
-    command: "npm start -- -H 127.0.0.1 -p 3142",
+    command: "npm start -- -p 3142",
     url: baseURL,
     reuseExistingServer: !!process.env.REUSE_STUDIO,
   },

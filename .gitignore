@@ -6,3 +6,11 @@ __pycache__/
 dist/
 build/
 .proyecto/pantallas/
+web/node_modules/
+web/engine/target/
+web/public/structura.wasm
+web/.next/
+web/next-env.d.ts
+web/*.tsbuildinfo
+web/test-results/
+web/playwright-report/

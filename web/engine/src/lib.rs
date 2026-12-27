@@ -67,7 +67,7 @@ fn cholesky(mut k: Vec<Vec<f64>>, mut f: Vec<f64>) -> Checked<Vec<f64>> {
         .enumerate()
         .map(|(i, row)| row[i].sqrt())
         .collect::<Vec<_>>();
-    if scale.iter().any(|s| *s <= 0.) {
+    if scale.iter().any(|s| !s.is_finite() || *s <= 0.) {
         return Err("mechanism");
     }
     for i in 0..n {
@@ -167,13 +167,22 @@ fn solve(m: Model) -> Checked<Solution> {
         elements.push((d, t, stiffness));
     }
     let free: Vec<_> = (0..n).filter(|&i| !fixed[i]).collect();
-    if free.len() > elements.len() {
+    if elements.is_empty() || free.len() > elements.len() {
         return Err("links");
     }
-    let sub = free
+    let sub: Vec<Vec<f64>> = free
         .iter()
         .map(|&i| free.iter().map(|&j| k[i][j]).collect())
         .collect();
+    let bound = sub
+        .iter()
+        .map(|row| row.iter().map(|v| v.abs()).sum::<f64>())
+        .fold(0., f64::max);
+    let mut shifted = sub.clone();
+    for (i, row) in shifted.iter_mut().enumerate() {
+        row[i] -= 1e-8 * bound;
+    }
+    cholesky(shifted, vec![0.; free.len()])?;
     let result = cholesky(sub, free.iter().map(|&i| f[i]).collect())?;
     let mut u = vec![0.; n];
     for (&i, x) in free.iter().zip(result) {
@@ -255,6 +264,21 @@ mod tests {
             .unwrap_err(),
             "links"
         );
+    }
+    #[test]
+    fn almost_flat() {
+        let mut m: Model = serde_json::from_slice(TRI).unwrap();
+        m.nodes[2].y = 1e-5;
+        assert_eq!(solve(m).unwrap_err(), "mechanism");
+    }
+    #[test]
+    fn empty_structure() {
+        let mut m: Model = serde_json::from_slice(TRI).unwrap();
+        m.bars.clear();
+        m.nodes.truncate(1);
+        m.supports.truncate(1);
+        m.loads.clear();
+        assert_eq!(solve(m).unwrap_err(), "links");
     }
     #[test]
     fn invalid() {

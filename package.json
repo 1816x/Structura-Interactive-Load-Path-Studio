@@ -1,0 +1,8 @@
+{
+  "name": "structura-deployment",
+  "private": true,
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "build:static": "bash web/build-static.sh"
+  }
+}

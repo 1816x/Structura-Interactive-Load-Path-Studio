@@ -161,3 +161,17 @@ El PR #14 incorporó el ejemplo de cortante en `c50885a`. La suite de la base pa
 **No funcionó.** Ante un borrador ilegible, el primer arranque guardaba el puente de ejemplo sobre la copia original. Ahora espera una edición válida y detecta cambios de otra pestaña. Al comprobar los errores, Playwright encontraba también el aviso de navegación de Next.js. La prueba busca la alerta dentro del editor. El recorrido de arrastre reveló que volver al puente seleccionaba A. Ahora restaura G, el nudo de la lección.
 
 **Sigue.** Santiago decide la fusión y el despliegue. La simulación es educativa.
+
+---
+
+## 27 de diciembre de 2026 — Exportación estática
+
+**Hice.** Partí de `origin/main` en `aa32435`, que incorporó el PR #16. El historial remoto cambió y el árbol coincide con el de `8b386f8`. Preparé en `cursor/vercel-static` la exportación desde la raíz con Node 24 y Rust 1.90.0. La web conserva el worker y los ejemplos. La fase 2 queda documentada.
+
+**Comprobé.** Pasaron 87 pruebas de Python, 5 de Rust y los seis contrastes de WASM con Python y OpenSeesPy. En Chromium pasaron 12 pruebas sobre la exportación y otras 12 sobre Next.js. Con Fy de −40 kN en G, las reacciones de A y E fueron 42,5 y 37,5 kN. BC y GH dieron 62,02 y −57,69 kN. Uy en C fue −5,3953 mm.
+
+**Descubrí.** Dos compilaciones, una de ellas en una copia limpia sin rustup en la ruta, produjeron el mismo binario WASM de 171 389 bytes tras normalizar la ruta de Cargo.
+
+**No funcionó.** Los primeros binarios incluían rutas distintas a las dependencias. Quitar los símbolos por sí solo conservaba esas rutas.
+
+**Sigue.** Con autorización, comprobar el despliegue en Vercel y el acceso HTTPS sin sesión. No se ha enviado la rama ni publicado la aplicación.

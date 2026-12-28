@@ -6,6 +6,18 @@ Explora cómo se reparte una carga en una armadura plana. El editor bilingüe re
 
 **Uso educativo.** Este simulador no certifica la seguridad de una estructura ni sustituye el cálculo profesional.
 
+## Exportación estática para Vercel
+
+[Evaluación técnica, costes, publicación y fase 2](docs/vercel.md). Usa la raíz del repositorio para que Next.js lea los modelos de `ejemplos/`. El proyecto usa Node 24.x, Rust 1.90.0 y el destino `wasm32-unknown-unknown`. El perfil estático conserva el cálculo en el navegador. No hace falta mantener un equipo encendido después de publicar.
+
+```bash
+npm --prefix web ci --include=dev
+npm run build:static
+STRUCTURA_STATIC=1 npm --prefix web test
+```
+
+Playwright necesita Chromium y Python 3 para servir `web/out` en local. Para instalar el navegador, ejecuta `cd web && npx playwright install chromium` en otra terminal desde la raíz. La exportación solo genera archivos. Publicar requiere aprobación expresa. La copia local de cada modelo pertenece al dominio de origen. Exporta el JSON antes de cambiar de dominio.
+
 ## Demo local
 
 Desde la raíz del repositorio, con Node 24, npm y rustup en Linux o macOS. En Windows se puede usar WSL. La web no necesita Python durante la ejecución.

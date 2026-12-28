@@ -6,6 +6,18 @@ Edit a 2D truss and follow the forces from a loaded joint to the supports. Switc
 
 **For education only.** Do not use this simulator for professional design, structural approval or safety decisions.
 
+## Static export for Vercel
+
+[Hosting assessment, release checklist and Phase 2 estimates](docs/vercel.md). Use the repository root so Next.js can read `ejemplos/`. The export uses Node 24.x, Rust 1.90.0 and `wasm32-unknown-unknown`. The browser runs the solver. Once published, the site can run with your computer off.
+
+```bash
+npm --prefix web ci --include=dev
+npm run build:static
+STRUCTURA_STATIC=1 npm --prefix web test
+```
+
+Playwright needs Chromium and Python 3 to serve `web/out` locally. Install the browser with `cd web && npx playwright install chromium` in a separate shell from the repository root. The export only builds files. Publication requires explicit approval. Browser storage belongs to each origin, so export your JSON before switching domains.
+
 ## Run locally
 
 Use Node 24, npm and rustup on Linux, macOS or WSL. From the project root run

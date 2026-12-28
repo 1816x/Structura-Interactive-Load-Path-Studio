@@ -24,6 +24,7 @@ if ! command -v rustup >/dev/null; then
 fi
 
 rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown --no-self-update
+export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
 rustc --version
 node --version
 npm run build

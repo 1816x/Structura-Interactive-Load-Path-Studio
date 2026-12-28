@@ -13,7 +13,12 @@ test.beforeEach(async ({ page }) => {
   const wasm = page.waitForResponse((r) => r.url().endsWith("/structura.wasm"));
   await page.goto("/");
   expect((await worker).url()).toContain("/worker.mjs");
-  expect((await wasm).ok()).toBeTruthy();
+  const response = await wasm;
+  expect(response.ok()).toBeTruthy();
+  expect(response.headers()["content-type"]).toContain("application/wasm");
+  expect((await response.body()).subarray(0, 4).toString("hex")).toBe(
+    "0061736d",
+  );
   await expect(page.getByRole("status")).toHaveText("Resuelto");
   expect(
     await page.evaluate(

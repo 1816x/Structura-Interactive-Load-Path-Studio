@@ -8,9 +8,13 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   },
   webServer: {
-    command: "npm start -- -p 3142",
+    command:
+      process.env.STRUCTURA_STATIC === "1"
+        ? "python3 -m http.server 3142 --bind 127.0.0.1 --directory out"
+        : "npm start -- -p 3142",
     url: baseURL,
-    reuseExistingServer: !!process.env.REUSE_STUDIO,
+    reuseExistingServer:
+      process.env.STRUCTURA_STATIC !== "1" && !!process.env.REUSE_STUDIO,
   },
   projects: [
     { name: "desktop", use: { viewport: { width: 1366, height: 920 } } },

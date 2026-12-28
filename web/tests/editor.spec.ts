@@ -139,3 +139,58 @@ test("arrastra una articulación y vuelve al ejemplo", async ({ page: p }) => {
   await expect(p.getByText(/No se pudo iniciar WASM/)).toBeVisible();
   await expect(p.getByRole("table")).toHaveCount(0);
 });
+
+test("Warren · G = −40 kN y resultados en inglés", async ({
+  page: p,
+}, info) => {
+  const row = (id: string) => p.getByRole("row").filter({ has: button(p, id) });
+  const capture = async (name: string) => {
+    if (!process.env.STUDIO_SHOTS) return;
+    await p.mouse.move(0, 0);
+    await p.evaluate(async () => {
+      await document.fonts.ready;
+      window.scrollTo(0, 0);
+    });
+    await p.screenshot({
+      path: `${process.env.STUDIO_SHOTS}/${info.project.name}-${name}.png`,
+      animations: "disabled",
+      caret: "hide",
+      fullPage: true,
+    });
+  };
+  await button(p, "English").click();
+  await button(p, "Node G").click();
+  await expect(p.getByLabel("Fy", { exact: true })).toHaveValue("-20");
+  await edit(p, "Fy", "-40");
+  await button(p, "Axial forces").click();
+  await expect(row("BC").getByRole("cell").nth(2)).toHaveText("62.02");
+  await expect(row("GH").getByRole("cell").nth(2)).toHaveText("-57.69");
+  await expect(button(p, "Member GH").locator("line").last()).toHaveAttribute(
+    "stroke",
+    "var(--red)",
+  );
+  await expect(button(p, "Member BC").locator("line").last()).toHaveAttribute(
+    "stroke",
+    "var(--blue)",
+  );
+  await capture("axial");
+  await button(p, "Reactions").click();
+  await expect(row("A").getByRole("cell").nth(2)).toHaveText("42.5");
+  await expect(row("E").getByRole("cell").nth(2)).toHaveText("37.5");
+  await capture("reactions");
+  await button(p, "Deformed").click();
+  await button(p, "Displacements").click();
+  await expect(row("C").getByRole("cell").nth(2)).toHaveText("-5.3953");
+  await expect(p.locator(".amp")).toHaveText(/^× [0-9]/);
+  await expect(p.locator(".member line[stroke-dasharray]")).toHaveCount(15);
+  await capture("deformed");
+  await button(p, "Members").click();
+  await button(p, "Utilization").click();
+  await expect(row("BC").getByRole("cell").last()).toHaveText("41.3%");
+  await expect(row("GH").getByRole("cell").last()).toHaveText("38.5%");
+  await expect(button(p, "Member BC").locator("line").last()).toHaveAttribute(
+    "stroke",
+    "var(--green)",
+  );
+  await capture("utilization");
+});

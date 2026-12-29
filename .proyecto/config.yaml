@@ -4,6 +4,7 @@ construir: python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 ui: true
 rust: cargo test --locked --manifest-path web/engine/Cargo.toml
 editor: cd web && npm ci && npm run build && npm run check && npm test
+estatico: npm run build:static && STRUCTURA_STATIC=1 npm --prefix web test
 contraste: .venv/bin/python web/tests/validate.py
 rendimiento: cd web && npm run bench
 despliegue: no

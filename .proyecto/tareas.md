@@ -1,5 +1,5 @@
 ---
-estado_escrito_contra: 4800055e00205f898093ce358e0a945419600d97
+estado_escrito_contra: 93687f98b57d620587bda1f20eaedc3f5d062ef9
 ---
 
 # Tareas
@@ -67,3 +67,13 @@ Cada incremento parte del anterior en la rama de trabajo `cursor/studio-2d`. La 
 | 11 | ✅ | Contraste y rendimiento | OpenSeesPy y mediciones |
 | 12 | ✅ | Recorridos y CI | Playwright y pytest |
 | 13 | ✅ | Guías ES/EN y entrega | Demo local y PR |
+
+## Etapa 4 — Preparación de Vercel
+
+| # | Estado | Tarea | Comprobación |
+|---|---|---|---|
+| 14 | ✅ | Compilar la web estática desde la raíz | `npm run build:static` y comparación binaria entre dos entornos |
+| 15 | ✅ | Verificar el puente Warren en inglés | `STRUCTURA_STATIC=1 npm --prefix web test` |
+| 16 | ✅ | Documentar costes, publicación y viabilidad de la ampliación | `docs/vercel.md` |
+
+La publicación, el envío de la rama y la fusión requieren autorización expresa. La ampliación de la plataforma queda en evaluación.

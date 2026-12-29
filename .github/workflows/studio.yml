@@ -48,3 +48,7 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm test
+      - name: Probar la exportación estática sin publicar
+        run: |
+          npm run build:static
+          STRUCTURA_STATIC=1 npm --prefix web test

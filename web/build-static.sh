@@ -30,5 +30,5 @@ node --version
 npm run build
 test -s out/index.html
 for asset in worker.mjs solve.mjs structura.wasm; do
-  cmp "public/$asset" "out/$asset"
+  node -e 'const read = require("node:fs").readFileSync; if (!read(process.argv[1]).equals(read(process.argv[2]))) throw Error(process.argv[1])' "public/$asset" "out/$asset"
 done

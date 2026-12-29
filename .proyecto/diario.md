@@ -175,3 +175,7 @@ El PR #14 incorporó el ejemplo de cortante en `c50885a`. La suite de la base pa
 **No funcionó.** Los primeros binarios incluían rutas distintas a las dependencias. Quitar los símbolos por sí solo conservaba esas rutas.
 
 **Sigue.** Con autorización, comprobar el despliegue en Vercel y el acceso HTTPS sin sesión. No se ha enviado la rama ni publicado la aplicación.
+
+## Vercel — comprobación de archivos
+
+La imagen de Vercel compiló la web pero no incluía `cmp`. La comparación de los tres archivos exportados usa ahora `Buffer.equals` de Node 24.
